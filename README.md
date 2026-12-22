@@ -26,7 +26,8 @@ Use the **Additional Mods** button next to the profile selector to toggle extra 
 - **HiGHS WASM Flow Simulator (Web Worker):** Tarjan SCC decomposition, overclocking, Somersloop `2×` output / `4×` power scaling, variable MW ranges, power/boiler ledgers, and bounded iterative max-min splitter fairness.
 - **Deadlock Inspector ("Why Is It Zero?"):** Detects cyclic loopback deadlocks (e.g. Alumina water loopback >50%), backed-up multi-output byproducts, starved inputs, and belt/pipe throughput overloads with **1-click Priority Merger / Overflow Sink fixes**.
 - **First-Class Sub-Graphs (Outposts):** Group nodes into nested Sub-Graphs, double-click to drill down with breadcrumb navigation, and view rolled-up boundary rates, MW, and health on collapsed macro-nodes.
-- **Auto-Expand Production Chain Wizard:** Stateless LP recipe-selection planner + Dagre auto-layout that drops fully wired chains (or wrapped Outpost Sub-Graphs) directly onto the canvas.
+- **Auto-Expand Production Chain Wizard:** Stateless LP recipe-selection planner + Dagre auto-layout that drops fully wired chains (or wrapped Outpost Sub-Graphs) directly onto the canvas. Includes a **Power Setup** mode that sizes generators for a target MW (or the current factory demand) and plans the full fuel, water, and byproduct chain behind them.
+- **Power Setup Planner:** Pick a generator recipe and a target MW. The wizard adds the generator bank plus its fuel chain, raw inputs, and overflow sinks. Fuel-free sources (geothermal, solar, wind, unfueled augmenters) drop only the generators. An estimated fuel-chain power use and net output are shown before inserting.
 - **JSON Save/Load & Undo/Redo:** Portable factory documents tagged with `profileId` and schema version.
 
 ## Development

@@ -75,6 +75,8 @@ export interface UiSlice {
   selectedEdgeId: string | null;
   searchQuery: string;
   wizardOpen: boolean;
+  /** When set, the wizard opens in Power Setup mode with this MW demand prefilled. */
+  wizardPowerPrefillMW: number | null;
   settingsRequest: { tab: SettingsTabId; nonce: number } | null;
 
   setColorMode: (mode: ColorMode) => void;
@@ -88,6 +90,8 @@ export interface UiSlice {
   updateLayoutOptions: (patch: Partial<LayoutOptions>) => void;
   setSearchQuery: (query: string) => void;
   setWizardOpen: (open: boolean) => void;
+  openPowerSetup: (demandMW: number | null) => void;
+  clearWizardPowerPrefill: () => void;
   openSettingsTab: (tab: SettingsTabId) => void;
   selectNode: (id: string | null) => void;
   setSelectedNodeIds: (ids: string[]) => void;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Gauge, Layers, Loader2, Play, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { Gauge, Layers, Loader2, Play, Plus, Search, Sparkles, Trash2, X, Zap } from 'lucide-react';
 import { useFactoryStore } from '../../store/factoryStore';
 import {
   formatItemRateUnit,
@@ -13,7 +13,14 @@ import {
   type WizardPlanMode,
   type WizardPlanResult,
 } from '../../wizard/planner';
+import {
+  getRecipeGeneratedMW,
+  listPowerRecipes,
+  type PowerPlanResult,
+} from '../../wizard/powerPlanner';
 import { snapRational } from '../../solver/rational';
+
+type WizardUiMode = WizardPlanMode | 'power_setup';
 
 export function AutoExpandModal() {
   const profile = useFactoryStore((s) => s.profile);
@@ -21,12 +28,16 @@ export function AutoExpandModal() {
   const storeMaxTier = useFactoryStore((s) => s.maxUnlockedTier);
   const storeAllowAlts = useFactoryStore((s) => s.allowAlternates);
 
+  const solverResult = useFactoryStore((s) => s.solverResult);
+  const wizardPowerPrefillMW = useFactoryStore((s) => s.wizardPowerPrefillMW);
+
   const setWizardOpen = useFactoryStore((s) => s.setWizardOpen);
+  const clearWizardPowerPrefill = useFactoryStore((s) => s.clearWizardPowerPrefill);
   const insertGraphFragment = useFactoryStore((s) => s.insertGraphFragment);
 
   const [itemSearch, setItemSearch] = useState('');
   const [targetItemId, setTargetItemId] = useState('');
-  const [planMode, setPlanMode] = useState<WizardPlanMode>('target_output');
+  const [planMode, setPlanMode] = useState<WizardUiMode>('target_output');
   const [targetRate, setTargetRate] = useState(30);
   const [resourceBudgets, setResourceBudgets] = useState<
     Array<{ itemId: string; ratePerMin: number }>
@@ -41,6 +52,11 @@ export function AutoExpandModal() {
   const [planError, setPlanError] = useState<string | null>(null);
   const [tierNotice, setTierNotice] = useState<string | null>(null);
   const [preview, setPreview] = useState<WizardPlanResult | null>(null);
+
+  // Power Setup mode state
+  const [powerRecipeId, setPowerRecipeId] = useState('');
+  const [powerTargetMW, setPowerTargetMW] = useState(300);
+  const [powerPreview, setPowerPreview] = useState<PowerPlanResult | null>(null);
 
   const maxProfileTier = useMemo(() => (profile ? getMaxProfileTier(profile) : 10), [profile]);
 
@@ -76,6 +92,12 @@ export function AutoExpandModal() {
   // Initialize default target item when modal opens or profile switches
   useEffect(() => {
     if (!wizardOpen || !profile) return;
+    if (wizardPowerPrefillMW !== null) {
+      setPlanMode('power_setup');
+      setPowerTargetMW(wizardPowerPrefillMW > 0 ? Math.ceil(wizardPowerPrefillMW) : 300);
+      setPowerPreview(null);
+      clearWizardPowerPrefill();
+    }
     const cap = getMaxProfileTier(profile);
     let nextTarget = targetItemId;
     if (!nextTarget || !profile.items[nextTarget]) {
@@ -98,7 +120,7 @@ export function AutoExpandModal() {
     setResourceBudgets((prev) => prev.filter((row) => Boolean(profile.items[row.itemId]) && row.itemId !== nextTarget));
     setPreview(null);
     setPlanError(null);
-  }, [wizardOpen, profile, storeMaxTier, storeAllowAlts]);
+  }, [wizardOpen, profile, storeMaxTier, storeAllowAlts, wizardPowerPrefillMW, clearWizardPowerPrefill]);
 
   const candidateRecipes = useMemo(() => {
     if (!profile || !targetItemId) return [];
@@ -120,6 +142,33 @@ export function AutoExpandModal() {
         return a.name.localeCompare(b.name);
       });
   }, [profile, targetItemId, maxTier, allowAlternates]);
+
+  const powerRecipes = useMemo(() => {
+    if (!profile) return [];
+    return listPowerRecipes(profile, maxTier, allowAlternates);
+  }, [profile, maxTier, allowAlternates]);
+
+  useEffect(() => {
+    if (!profile) return;
+    if (!powerRecipeId || !powerRecipes.some((r) => r.id === powerRecipeId)) {
+      setPowerRecipeId(powerRecipes[0]?.id ?? '');
+      setPowerPreview(null);
+    }
+  }, [profile, powerRecipes, powerRecipeId]);
+
+  const filteredPowerRecipes = useMemo(() => {
+    const q = itemSearch.trim().toLowerCase();
+    if (!profile || !q) return powerRecipes;
+    return powerRecipes.filter((r) => {
+      const m = profile.machines[r.machineId];
+      return (
+        r.name.toLowerCase().includes(q) ||
+        (m?.name.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [profile, powerRecipes, itemSearch]);
+
+  const selectedPowerRecipe = powerRecipeId ? profile?.recipes[powerRecipeId] : undefined;
 
   const relevantRawResources = useMemo(() => {
     if (!profile || !targetItemId) return [];
@@ -187,9 +236,10 @@ export function AutoExpandModal() {
     setPlanError(null);
   };
 
-  const switchPlanMode = (nextMode: WizardPlanMode) => {
+  const switchPlanMode = (nextMode: WizardUiMode) => {
     setPlanMode(nextMode);
     setPreview(null);
+    setPowerPreview(null);
     setPlanError(null);
     if (nextMode === 'maximize_output') {
       const relevantSet = new Set(relevantRawResources.map((r) => r.itemId));
@@ -208,6 +258,32 @@ export function AutoExpandModal() {
   };
 
   const handleComputePlan = async () => {
+    if (!profile) return;
+    if (planMode === 'power_setup') {
+      if (!powerRecipeId) {
+        setPlanError('Pick a power generator source first.');
+        return;
+      }
+      setPlanning(true);
+      setPlanError(null);
+      try {
+        const result = await solverClient.planPower(profile, {
+          generatorRecipeId: powerRecipeId,
+          targetMW: powerTargetMW,
+          maxTier,
+          allowAlternates,
+          constraints: useFactoryStore.getState().plannerConstraints,
+        });
+        setPowerPreview(result);
+        setPreview(null);
+      } catch (err) {
+        setPlanError(err instanceof Error ? err.message : String(err));
+        setPowerPreview(null);
+      } finally {
+        setPlanning(false);
+      }
+      return;
+    }
     if (!targetItemId) return;
     setPlanning(true);
     setPlanError(null);
@@ -231,6 +307,7 @@ export function AutoExpandModal() {
         constraints: useFactoryStore.getState().plannerConstraints,
       });
       setPreview(result);
+      setPowerPreview(null);
     } catch (err) {
       setPlanError(err instanceof Error ? err.message : String(err));
       setPreview(null);
@@ -275,6 +352,16 @@ export function AutoExpandModal() {
   };
 
   const handleInsert = () => {
+    if (planMode === 'power_setup') {
+      if (!powerPreview) return;
+      const mw = snapRational(powerPreview.summary.actualMW).formatted;
+      const label = wrapAsOutpost
+        ? outpostName.trim() || `Power Setup (${mw} MW)`
+        : undefined;
+      insertGraphFragment(powerPreview.graph, label);
+      setWizardOpen(false);
+      return;
+    }
     if (!preview) return;
     const rateForLabel = snapRational(preview.summary.targetRatePerMin).formatted;
     const label = wrapAsOutpost
@@ -326,7 +413,9 @@ export function AutoExpandModal() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <label className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
-                Target Item (Bilingual Search)
+                {planMode === 'power_setup'
+                  ? 'Power Generator (filter with search)'
+                  : 'Target Item (Bilingual Search)'}
               </label>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-text-muted)]" />
@@ -357,7 +446,60 @@ export function AutoExpandModal() {
                   borderColor: 'var(--theme-border)',
                 }}
               >
-                {craftableItems.length === 0 ? (
+                {planMode === 'power_setup' ? (
+                  filteredPowerRecipes.length === 0 ? (
+                    <div className="px-2 py-4 text-center text-[11px] text-[var(--theme-text-muted)]">
+                      No generators unlocked at this tier.
+                    </div>
+                  ) : (
+                    filteredPowerRecipes.map((r) => {
+                      const genMW = getRecipeGeneratedMW(profile, r);
+                      const m = profile.machines[r.machineId];
+                      const isSelected = r.id === powerRecipeId;
+                      return (
+                        <button
+                          key={r.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setPowerRecipeId(r.id);
+                            setPowerPreview(null);
+                            setPlanError(null);
+                          }}
+                          className={`w-full flex items-center justify-between gap-2 rounded px-2 py-1 text-left transition cursor-pointer ${
+                            isSelected
+                              ? 'text-white font-semibold'
+                              : 'hover:bg-[var(--theme-surface-alt)] text-[var(--theme-text)]'
+                          }`}
+                          style={
+                            isSelected ? { backgroundColor: 'var(--theme-primary)' } : undefined
+                          }
+                        >
+                          <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                            {m?.icon && (
+                              <img
+                                src={m.icon}
+                                alt=""
+                                className="w-4 h-4 object-contain shrink-0"
+                              />
+                            )}
+                            <span className="truncate">{r.name}</span>
+                          </span>
+                          <span
+                            className={`shrink-0 font-mono text-[10px] px-1 py-0.5 rounded ${
+                              isSelected
+                                ? 'bg-black/20 text-white'
+                                : 'bg-[var(--theme-surface)] text-[var(--theme-text-muted)]'
+                            }`}
+                          >
+                            {snapRational(genMW).formatted} MW
+                          </span>
+                        </button>
+                      );
+                    })
+                  )
+                ) : craftableItems.length === 0 ? (
                   <div className="px-2 py-4 text-center text-[11px] text-[var(--theme-text-muted)]">
                     No matching craftable items.
                   </div>
@@ -433,7 +575,7 @@ export function AutoExpandModal() {
                 <div
                   role="tablist"
                   aria-label="Planning Mode"
-                  className="grid grid-cols-2 gap-1 rounded-lg border p-0.5"
+                  className="grid grid-cols-3 gap-1 rounded-lg border p-0.5"
                   style={{
                     backgroundColor: 'var(--theme-bg)',
                     borderColor: 'var(--theme-border)',
@@ -476,10 +618,86 @@ export function AutoExpandModal() {
                     <Gauge className="w-3 h-3" />
                     <span>From Resources</span>
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={planMode === 'power_setup'}
+                    onClick={() => switchPlanMode('power_setup')}
+                    className={`inline-flex items-center justify-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold transition cursor-pointer ${
+                      planMode === 'power_setup'
+                        ? 'text-white shadow-xs'
+                        : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+                    }`}
+                    style={
+                      planMode === 'power_setup'
+                        ? { backgroundColor: 'var(--theme-primary)' }
+                        : undefined
+                    }
+                  >
+                    <Zap className="w-3 h-3" />
+                    <span>Power</span>
+                  </button>
                 </div>
               </div>
 
-              {planMode === 'target_output' ? (
+              {planMode === 'power_setup' ? (
+                <div
+                  className="rounded-lg border p-2.5 space-y-2"
+                  style={{
+                    backgroundColor: 'var(--theme-bg)',
+                    borderColor: 'var(--theme-border)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[var(--theme-text)]">
+                      Target Power (MW)
+                    </span>
+                    {solverResult && solverResult.power.consumedAvgMW > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPowerTargetMW(Math.ceil(solverResult.power.consumedAvgMW));
+                          setPowerPreview(null);
+                        }}
+                        className="text-[10px] font-semibold text-[var(--theme-accent)] hover:underline cursor-pointer shrink-0"
+                      >
+                        Use current demand (
+                        {snapRational(solverResult.power.consumedAvgMW).formatted} MW)
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000000}
+                    step={10}
+                    aria-label="Target Power MW"
+                    value={powerTargetMW}
+                    onChange={(e) => {
+                      setPowerTargetMW(Math.max(1, Number(e.target.value) || 0));
+                      setPowerPreview(null);
+                    }}
+                    className="w-full rounded-md border px-2.5 py-1.5 text-sm font-mono font-bold"
+                    style={{
+                      backgroundColor: 'var(--theme-surface)',
+                      borderColor: 'var(--theme-border)',
+                    }}
+                  />
+                  {selectedPowerRecipe ? (
+                    <p className="text-[10px] leading-snug text-[var(--theme-text-muted)]">
+                      Builds {snapRational(getRecipeGeneratedMW(profile, selectedPowerRecipe)).formatted}{' '}
+                      MW per generator.{' '}
+                      {selectedPowerRecipe.inputs.length === 0
+                        ? 'No fuel or water needed.'
+                        : 'Fuel and water chains are planned automatically.'}
+                    </p>
+                  ) : (
+                    <p className="text-[10px] leading-snug text-amber-400">
+                      No generator recipe is unlocked at Tier ≤ {maxTier}. Raise the tier slider.
+                    </p>
+                  )}
+                </div>
+              ) : planMode === 'target_output' ? (
                 <label className="block space-y-1">
                   <span className="text-[11px] font-semibold text-[var(--theme-text-muted)]">
                     Target Output Rate ({formatItemRateUnit(targetItem)})
@@ -707,7 +925,7 @@ export function AutoExpandModal() {
                 <span>Allow Alternate Recipes</span>
               </label>
 
-              {targetLockedByTier ? (
+              {planMode !== 'power_setup' && targetLockedByTier ? (
                 <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-300 flex items-center justify-between gap-2">
                   <span>
                     <strong>{targetItem?.name}</strong> unlocks at{' '}
@@ -727,7 +945,7 @@ export function AutoExpandModal() {
                   </button>
                 </div>
               ) : (
-                candidateRecipes.length > 0 && (() => {
+                planMode !== 'power_setup' && candidateRecipes.length > 0 && (() => {
                   const previewRecipe =
                     (preferredRecipeId ? profile.recipes[preferredRecipeId] : null) ??
                     candidateRecipes[0];
@@ -957,7 +1175,7 @@ export function AutoExpandModal() {
           )}
 
           {/* Plan Preview */}
-          {preview && (
+          {preview && planMode !== 'power_setup' && (
             <div
               className="rounded-xl border p-3.5 space-y-3"
               style={{
@@ -1080,6 +1298,160 @@ export function AutoExpandModal() {
               </div>
             </div>
           )}
+
+          {/* Power Setup Preview */}
+          {powerPreview && planMode === 'power_setup' && (
+            <div
+              className="rounded-xl border p-3.5 space-y-3"
+              style={{
+                backgroundColor: 'var(--theme-surface-alt)',
+                borderColor: 'var(--theme-border)',
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-xs uppercase tracking-wider text-[var(--theme-primary)]">
+                  Calculated Power Setup
+                </span>
+                <span className="text-[11px] font-mono text-[var(--theme-text-muted)]">
+                  {powerPreview.graph.nodes.length} nodes • {powerPreview.graph.edges.length} belts/pipes
+                </span>
+              </div>
+
+              <div
+                data-testid="wizard-power-banner"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2"
+              >
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                  <Zap className="w-3.5 h-3.5" />
+                  {snapRational(powerPreview.summary.generatorCount).formatted}×{' '}
+                  {profile.machines[powerPreview.summary.generatorMachineId]?.name ?? 'Generator'}
+                  {' '}({snapRational(powerPreview.summary.generatorMWEach).formatted} MW each)
+                </span>
+                <span className="font-mono text-sm font-bold text-emerald-200">
+                  {snapRational(powerPreview.summary.actualMW).formatted} MW
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-[var(--theme-text-muted)] mb-1">
+                      Fuel Inputs
+                    </div>
+                    {powerPreview.summary.fuelInputs.length === 0 ? (
+                      <div className="text-[11px] text-[var(--theme-text-muted)]">
+                        None (fuel-free generator)
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        {powerPreview.summary.fuelInputs.map((f) => {
+                          const it = profile.items[f.itemId];
+                          return (
+                            <div key={f.itemId} className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="truncate">{it?.name ?? f.itemId}</span>
+                              <span className="font-mono font-semibold shrink-0">
+                                {snapRational(f.ratePerMin).formatted}
+                                {formatItemRateUnit(it)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase text-[var(--theme-text-muted)] mb-1">
+                      Raw Inputs
+                    </div>
+                    {powerPreview.summary.rawInputs.length === 0 ? (
+                      <div className="text-[11px] text-[var(--theme-text-muted)]">None</div>
+                    ) : (
+                      <div className="space-y-1">
+                        {powerPreview.summary.rawInputs.map((r) => {
+                          const it = profile.items[r.itemId];
+                          return (
+                            <div key={r.itemId} className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="truncate">{it?.name ?? r.itemId}</span>
+                              <span className="font-mono font-semibold shrink-0">
+                                {snapRational(r.ratePerMin).formatted}
+                                {formatItemRateUnit(it)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                  {powerPreview.summary.byproducts.length > 0 && (
+                    <div>
+                      <div className="text-[10px] font-bold uppercase text-[var(--theme-text-muted)] mb-1">
+                        Byproducts (to Overflow Sinks)
+                      </div>
+                      <div className="space-y-1">
+                        {powerPreview.summary.byproducts.map((b) => {
+                          const it = profile.items[b.itemId];
+                          return (
+                            <div key={b.itemId} className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="truncate">{it?.name ?? b.itemId}</span>
+                              <span className="font-mono font-semibold shrink-0">
+                                {snapRational(b.ratePerMin).formatted}
+                                {formatItemRateUnit(it)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <div className="text-[10px] font-bold uppercase text-[var(--theme-text-muted)] mb-1">
+                    Machines ({powerPreview.summary.selectedRecipes.length + 1} stages)
+                  </div>
+                  <div className="space-y-1 max-h-36 overflow-y-auto">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="truncate">
+                        {powerPreview.summary.generatorName} (
+                        {profile.machines[powerPreview.summary.generatorMachineId]?.name ?? 'Generator'})
+                      </span>
+                      <span className="font-mono font-bold text-emerald-400">
+                        {snapRational(powerPreview.summary.generatorCount).formatted}×
+                      </span>
+                    </div>
+                    {powerPreview.summary.selectedRecipes.map((sr) => {
+                      const rec = profile.recipes[sr.recipeId];
+                      const mach = rec ? profile.machines[rec.machineId] : undefined;
+                      return (
+                        <div key={sr.recipeId} className="flex items-center justify-between text-[11px]">
+                          <span className="truncate">
+                            {rec?.name} ({mach?.name})
+                          </span>
+                          <span className="font-mono font-bold text-[var(--theme-primary)]">
+                            {snapRational(sr.machineCount).formatted}×
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-2 pt-2 border-t border-[var(--theme-border)] space-y-0.5 text-[10px] text-[var(--theme-text-muted)]">
+                    <div className="flex justify-between">
+                      <span>Fuel chain power use (est.)</span>
+                      <span className="font-mono">
+                        {powerPreview.summary.estimatedFuelChainMW.toFixed(1)} MW
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Estimated net output</span>
+                      <span className="font-mono font-semibold text-emerald-400">
+                        +{powerPreview.summary.estimatedNetMW.toFixed(1)} MW
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -1103,9 +1475,11 @@ export function AutoExpandModal() {
             type="button"
             disabled={
               planning ||
-              !targetItemId ||
-              targetLockedByTier ||
-              (planMode === 'maximize_output' && validBudgetEntries.length === 0)
+              (planMode === 'power_setup'
+                ? !powerRecipeId || powerTargetMW <= 0
+                : !targetItemId ||
+                  targetLockedByTier ||
+                  (planMode === 'maximize_output' && validBudgetEntries.length === 0))
             }
             onClick={handleComputePlan}
             className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-bold hover:border-[var(--theme-primary)] disabled:opacity-50 cursor-pointer"
@@ -1115,12 +1489,12 @@ export function AutoExpandModal() {
             }}
           >
             {planning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
-            <span>Calculate Chain</span>
+            <span>{planMode === 'power_setup' ? 'Calculate Power Setup' : 'Calculate Chain'}</span>
           </button>
 
           <button
             type="button"
-            disabled={!preview}
+            disabled={planMode === 'power_setup' ? !powerPreview : !preview}
             onClick={handleInsert}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-bold text-white shadow disabled:opacity-40 cursor-pointer"
             style={{ backgroundColor: 'var(--theme-primary)' }}

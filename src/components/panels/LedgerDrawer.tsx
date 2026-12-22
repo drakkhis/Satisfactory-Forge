@@ -59,6 +59,7 @@ export function LedgerDrawer() {
   const setSelectedNodeIds = useFactoryStore((s) => s.setSelectedNodeIds);
   const selectEdge = useFactoryStore((s) => s.selectEdge);
   const selectNode = useFactoryStore((s) => s.selectNode);
+  const openPowerSetup = useFactoryStore((s) => s.openPowerSetup);
 
   const [summaryTab, setSummaryTabState] = useState<SummaryTab>(() => loadSavedSummaryTab());
   const [todoStatus, setTodoStatus] = useState<string | null>(null);
@@ -407,6 +408,24 @@ export function LedgerDrawer() {
                 </span>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                openPowerSetup(
+                  (power?.consumedAvgMW ?? 0) > 0 ? Math.ceil(power!.consumedAvgMW) : null
+                )
+              }
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold hover:border-[var(--theme-primary)] cursor-pointer transition"
+              style={{
+                backgroundColor: 'var(--theme-surface-alt)',
+                borderColor: 'var(--theme-border)',
+              }}
+              title="Open the wizard in Power Setup mode to size generators and the fuel chain"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Plan Power Setup
+            </button>
           </div>
         )}
 

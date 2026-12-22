@@ -2,6 +2,7 @@ import type { FactoryGraph } from '../types/graph';
 import type { ModProfile } from '../types/profile';
 import type { SolverOptions, SolverResult } from '../types/solver';
 import type { WizardPlanRequest, WizardPlanResult } from '../wizard/planner';
+import type { PowerPlanRequest, PowerPlanResult } from '../wizard/powerPlanner';
 import type { SolverWorkerRequest, SolverWorkerResponse } from './worker';
 
 class SolverWorkerClient {
@@ -109,6 +110,34 @@ class SolverWorkerClient {
       throw new Error('Worker returned empty planResult');
     }
     return resp.planResult;
+  }
+
+  async planPower(
+    profile: ModProfile,
+    powerRequest: PowerPlanRequest
+  ): Promise<PowerPlanResult> {
+    const worker = this.ensureWorker();
+    const requestId = this.nextRequestId++;
+    const sendProfile = this.lastSentProfileById.get(profile.id) !== profile;
+    if (sendProfile) {
+      this.lastSentProfileById.set(profile.id, profile);
+    }
+
+    const resp = await new Promise<SolverWorkerResponse>((resolve, reject) => {
+      this.pending.set(requestId, { resolve, reject });
+      const msg: SolverWorkerRequest = {
+        kind: 'planPower',
+        requestId,
+        profileId: profile.id,
+        ...(sendProfile ? { profile } : {}),
+        powerRequest,
+      };
+      worker.postMessage(msg);
+    });
+    if (!resp.powerResult) {
+      throw new Error('Worker returned empty powerResult');
+    }
+    return resp.powerResult;
   }
 
   dispose() {
