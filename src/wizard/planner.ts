@@ -16,15 +16,32 @@ import type { PlannerConstraints } from '../types/plannerConstraints';
 
 export type WizardPlanMode = 'target_output' | 'maximize_output';
 
+export interface WizardTargetOutput {
+  itemId: string;
+  /**
+   * In 'target_output' mode: desired production rate (/min or m³/min).
+   * In 'maximize_output' mode: relative output weight/ratio when maximizing multiple targets together.
+   */
+  ratePerMin: number;
+}
+
 export interface WizardPlanRequest {
+  /** Primary target item ID (kept for single-target callers; superseded when targetOutputs is provided). */
   targetItemId: string;
+  /** Primary target rate (/min or m³/min); superseded when targetOutputs is provided. */
   targetRatePerMin: number;
+  /** Optional list of 1+ target items to manufacture together in one shared optimal factory. */
+  targetOutputs?: WizardTargetOutput[];
   maxTier: number;
   allowAlternates: boolean;
-  /** 'target_output' (default) sizes upstream for targetRatePerMin; 'maximize_output' maximizes target output from resourceBudgets. */
+  /** 'target_output' (default) hits target rates (respecting any resourceBudgets); 'maximize_output' maximizes targets from resourceBudgets. */
   mode?: WizardPlanMode;
-  /** Map of itemId -> max dedicated supply rate (/min or m³/min) used in 'maximize_output' mode. */
+  /** Map of itemId -> max dedicated/capped supply rate (/min or m³/min) enforced in BOTH modes. Setting a rate to 0 bans the resource. */
   resourceBudgets?: Record<string, number>;
+  /** Explicit list of banned resource/item IDs (0 supply allowed & excluded as recipe inputs so the optimizer routes around them via alternates). */
+  bannedResourceIds?: string[];
+  /** When true (and resourceBudgets is non-empty), strictly forbids pulling any unlisted raw resources. */
+  strictResourceBudget?: boolean;
   /** Optional map of itemId -> preferred recipeId. */
   preferredRecipeByItem?: Record<string, string>;
   /** Optional explicit list of itemIds treated as raw inputs. */
@@ -39,11 +56,15 @@ export interface WizardPlanResult {
     mode: WizardPlanMode;
     targetItemId: string;
     targetRatePerMin: number;
+    /** Achieved output rate for every requested target item. */
+    targetOutputs: Array<{ itemId: string; ratePerMin: number; requestedRatePerMin: number }>;
     selectedRecipes: Array<{ recipeId: string; machineCount: number }>;
     rawInputs: Array<{ itemId: string; ratePerMin: number; budgetPerMin?: number }>;
     byproducts: Array<{ itemId: string; ratePerMin: number }>;
-    /** Dedicated resource itemIds that reached their configured budget cap (bottlenecks). */
+    /** Dedicated/capped resource itemIds that reached their configured budget cap (bottlenecks). */
     limitingResourceIds: string[];
+    /** Resource/item IDs explicitly banned during planning. */
+    bannedResourceIds: string[];
   };
 }
 
@@ -53,11 +74,30 @@ export interface RelevantRawResource {
   fromStandardPath: boolean;
 }
 
-function isNaturalRawItem(item: ProfileItem, producingRecipes: ProfileRecipe[]): boolean {
+function isNaturalRawItem(
+  item: ProfileItem,
+  producingRecipes: ProfileRecipe[],
+  allProfileProducers?: ProfileRecipe[]
+): boolean {
   if (item.isRawResource) return true;
-  if (producingRecipes.length === 0) return true;
+  const sourceProds = allProfileProducers ?? producingRecipes;
+  if (sourceProds.length === 0) return true;
   // Extractor-only recipes (0 inputs) mean the item is a natural raw resource
-  return producingRecipes.every((r) => r.inputs.length === 0);
+  return sourceProds.every((r) => r.inputs.length === 0);
+}
+
+function buildAllProfileProducers(profile: ModProfile): Map<string, ProfileRecipe[]> {
+  const map = new Map<string, ProfileRecipe[]>();
+  for (const r of Object.values(profile.recipes)) {
+    if (r.outputs.length === 0) continue;
+    const m = profile.machines[r.machineId];
+    if (!m || m.category === 'power') continue;
+    for (const o of r.outputs) {
+      if (!map.has(o.itemId)) map.set(o.itemId, []);
+      map.get(o.itemId)!.push(r);
+    }
+  }
+  return map;
 }
 
 function fmtCoeff(n: number): string {
@@ -77,10 +117,11 @@ function wid(prefix: string): string {
 
 function buildEligibleProducers(
   profile: ModProfile,
-  targetItemId: string,
+  targetItemIds: Set<string>,
   maxTier: number,
   allowAlternates: boolean,
-  preferredSet: Set<string>
+  preferredSet: Set<string>,
+  bannedSet?: Set<string>
 ): { effectiveMaxTier: number; producersByItem: Map<string, ProfileRecipe[]> } {
   // If the user explicitly selected a preferred recipe above maxTier, lift effectiveMaxTier
   // so its required intermediate ingredients can also be crafted instead of falling back to raw import.
@@ -96,11 +137,16 @@ function buildEligibleProducers(
     if (r.outputs.length === 0) return false;
     const machine = profile.machines[r.machineId];
     if (!machine || machine.category === 'power') return false;
+    // Banned resources cannot be consumed as inputs or extracted directly
+    if (bannedSet && bannedSet.size > 0) {
+      if (r.inputs.some((i) => bannedSet.has(i.itemId))) return false;
+      if (r.inputs.length === 0 && r.outputs.some((o) => bannedSet.has(o.itemId))) return false;
+    }
     if (preferredSet.has(r.id)) return true;
     if (r.tier > effectiveMaxTier) return false;
     if (!allowAlternates && r.isAlternate) return false;
     // Skip zero-input recipes for non-target raw harvesting if raw source handles it cleanly
-    if (r.inputs.length === 0 && !r.outputs.some((o) => o.itemId === targetItemId)) {
+    if (r.inputs.length === 0 && !r.outputs.some((o) => targetItemIds.has(o.itemId))) {
       return false;
     }
     return true;
@@ -119,23 +165,24 @@ function buildEligibleProducers(
 
 function collectReachableChain(
   profile: ModProfile,
-  targetItemId: string,
+  targetItemIds: string[],
   producersByItem: Map<string, ProfileRecipe[]>,
   rawOverrideSet: Set<string>,
   preferredRecipeByItem?: Record<string, string>
 ): { relevantItems: Set<string>; relevantRecipes: Map<string, ProfileRecipe> } {
-  const relevantItems = new Set<string>([targetItemId]);
+  const targetSet = new Set(targetItemIds);
+  const relevantItems = new Set<string>(targetItemIds);
   const relevantRecipes = new Map<string, ProfileRecipe>();
-  const queue: string[] = [targetItemId];
+  const queue: string[] = [...targetItemIds];
 
   while (queue.length > 0) {
     const itemId = queue.shift()!;
     const item = profile.items[itemId];
     const prods = producersByItem.get(itemId) ?? [];
 
-    // Do not expand natural raw resources unless it is the explicit target item itself
+    // Do not expand natural raw resources unless it is one of the explicit target items
     if (
-      itemId !== targetItemId &&
+      !targetSet.has(itemId) &&
       item &&
       (rawOverrideSet.has(itemId) || isNaturalRawItem(item, prods))
     ) {
@@ -167,40 +214,41 @@ function collectReachableChain(
 }
 
 /**
- * Returns natural raw resources reachable backwards from targetItemId, ordered with
- * standard/preferred-path resources first, followed by alternate-only resources.
+ * Returns natural raw resources reachable backwards from one or more target items,
+ * ordered with standard/preferred-path resources first, followed by alternate-only resources.
  */
-export function getRelevantRawResources(
+export function getRelevantRawResourcesForTargets(
   profile: ModProfile,
-  targetItemId: string,
+  targetItemIds: string[],
   maxTier: number,
   allowAlternates: boolean,
-  preferredRecipeId?: string
+  preferredRecipeByItem?: Record<string, string>
 ): RelevantRawResource[] {
-  if (!profile.items[targetItemId]) return [];
+  const validTargets = Array.from(new Set(targetItemIds.filter((id) => Boolean(profile.items[id]))));
+  if (validTargets.length === 0) return [];
 
-  const preferredByItem = preferredRecipeId ? { [targetItemId]: preferredRecipeId } : undefined;
-  const preferredSet = new Set(preferredRecipeId ? [preferredRecipeId] : []);
+  const targetSet = new Set(validTargets);
+  const preferredSet = new Set(Object.values(preferredRecipeByItem ?? {}).filter(Boolean));
   const emptyOverrides = new Set<string>();
 
   const extractRawIds = (allowAlts: boolean): string[] => {
     const { producersByItem } = buildEligibleProducers(
       profile,
-      targetItemId,
+      targetSet,
       maxTier,
       allowAlts,
       preferredSet
     );
     const { relevantItems } = collectReachableChain(
       profile,
-      targetItemId,
+      validTargets,
       producersByItem,
       emptyOverrides,
-      preferredByItem
+      preferredRecipeByItem
     );
     const rawIds: string[] = [];
     for (const itemId of relevantItems) {
-      if (itemId === targetItemId) continue;
+      if (targetSet.has(itemId)) continue;
       const item = profile.items[itemId];
       if (!item) continue;
       const prods = producersByItem.get(itemId) ?? [];
@@ -234,10 +282,51 @@ export function getRelevantRawResources(
 }
 
 /**
+ * Returns natural raw resources reachable backwards from targetItemId, ordered with
+ * standard/preferred-path resources first, followed by alternate-only resources.
+ */
+export function getRelevantRawResources(
+  profile: ModProfile,
+  targetItemId: string,
+  maxTier: number,
+  allowAlternates: boolean,
+  preferredRecipeId?: string
+): RelevantRawResource[] {
+  return getRelevantRawResourcesForTargets(
+    profile,
+    [targetItemId],
+    maxTier,
+    allowAlternates,
+    preferredRecipeId ? { [targetItemId]: preferredRecipeId } : undefined
+  );
+}
+
+function normalizeTargetOutputs(profile: ModProfile, req: WizardPlanRequest): WizardTargetOutput[] {
+  const rawList: WizardTargetOutput[] =
+    req.targetOutputs && req.targetOutputs.length > 0
+      ? req.targetOutputs
+      : [{ itemId: req.targetItemId, ratePerMin: req.targetRatePerMin }];
+
+  const merged = new Map<string, number>();
+  for (const entry of rawList) {
+    if (!entry.itemId || !profile.items[entry.itemId]) {
+      throw new Error(`Target item "${entry.itemId}" does not exist in profile "${profile.id}".`);
+    }
+    const rate = Math.max(0.01, Number(entry.ratePerMin) || 0.01);
+    merged.set(entry.itemId, (merged.get(entry.itemId) ?? 0) + rate);
+  }
+  if (merged.size === 0) {
+    throw new Error('Select at least one target item to build a production plan.');
+  }
+  return Array.from(merged.entries()).map(([itemId, ratePerMin]) => ({ itemId, ratePerMin }));
+}
+
+/**
  * Stateless Auto-Expand Production Chain Planner:
- * Uses HiGHS LP to select optimal recipe mix & exact machine counts (either for a target
- * output rate or maximizing target output from dedicated resource budgets), synthesizes a
- * clean wired FactoryGraph (with Splitters, Mergers, and Priority Mergers for loops), and lays it out via Dagre.
+ * Uses HiGHS LP to select optimal recipe mix & exact machine counts for 1+ target items
+ * (either hitting target rates within optional resource limits, or maximizing multi-item output
+ * from dedicated resource budgets), synthesizes a clean wired FactoryGraph (with Splitters,
+ * Mergers, and Priority Mergers for loops), and lays it out via Dagre.
  */
 export async function planProductionChain(
   profile: ModProfile,
@@ -245,52 +334,78 @@ export async function planProductionChain(
 ): Promise<WizardPlanResult> {
   const highs = await getHighsInstance();
   const mode: WizardPlanMode = req.mode ?? 'target_output';
-  const requestedTargetRate = Math.max(0.01, req.targetRatePerMin);
-  if (!profile.items[req.targetItemId]) {
-    throw new Error(`Target item "${req.targetItemId}" does not exist in profile "${profile.id}".`);
-  }
-  const targetName = profile.items[req.targetItemId]?.name ?? req.targetItemId;
+  const targets = normalizeTargetOutputs(profile, req);
+  const targetIds = targets.map((t) => t.itemId);
+  const targetSet = new Set(targetIds);
+  const primaryTarget = targets[0];
+  const targetSummaryLabel =
+    targets.length === 1
+      ? profile.items[primaryTarget.itemId]?.name ?? primaryTarget.itemId
+      : targets.map((t) => profile.items[t.itemId]?.name ?? t.itemId).join(', ');
 
-  // Validate dedicated resource budgets when maximizing downstream output
-  const validBudgets = new Map<string, number>();
-  if (mode === 'maximize_output') {
-    for (const [itemId, rawRate] of Object.entries(req.resourceBudgets ?? {})) {
-      const rate = Number(rawRate);
-      if (!Number.isFinite(rate) || rate <= 0) continue;
-      if (!profile.items[itemId]) continue;
-      if (itemId === req.targetItemId) {
-        throw new Error(
-          `Cannot dedicate "${targetName}" as an input resource when it is also the target output item.`
-        );
-      }
-      validBudgets.set(itemId, rate);
-    }
-    if (validBudgets.size === 0) {
+  // Validate banned resources and dedicated/capped resource budgets (supported in BOTH modes!)
+  const bannedSet = new Set<string>();
+  for (const itemId of req.bannedResourceIds ?? []) {
+    if (!profile.items[itemId]) continue;
+    if (targetSet.has(itemId)) {
+      const conflictName = profile.items[itemId]?.name ?? itemId;
       throw new Error(
-        `Add at least one dedicated resource with a rate > 0 to calculate the maximum "${targetName}" output.`
+        `Cannot ban "${conflictName}" when it is also one of your target output items.`
       );
     }
+    bannedSet.add(itemId);
   }
 
-  const preferredSet = new Set(Object.values(req.preferredRecipeByItem ?? {}));
+  const validBudgets = new Map<string, number>();
+  for (const [itemId, rawRate] of Object.entries(req.resourceBudgets ?? {})) {
+    const rate = Number(rawRate);
+    if (!Number.isFinite(rate) || rate < 0) continue;
+    if (!profile.items[itemId]) continue;
+    if (targetSet.has(itemId)) {
+      const conflictName = profile.items[itemId]?.name ?? itemId;
+      throw new Error(
+        `Cannot limit "${conflictName}" as an input resource when it is also a target output item.`
+      );
+    }
+    if (rate === 0) {
+      bannedSet.add(itemId);
+      continue;
+    }
+    if (!bannedSet.has(itemId)) {
+      validBudgets.set(itemId, rate);
+    }
+  }
+  if (mode === 'maximize_output' && validBudgets.size === 0) {
+    throw new Error(
+      `Add at least one dedicated resource with a rate > 0 to calculate the maximum "${targetSummaryLabel}" output.`
+    );
+  }
+
+  const strictBudget = Boolean(req.strictResourceBudget) && validBudgets.size > 0;
+  const preferredSet = new Set(Object.values(req.preferredRecipeByItem ?? {}).filter(Boolean));
   const rawOverrideSet = new Set<string>(req.rawResourceOverrides ?? []);
   for (const budgetedId of validBudgets.keys()) {
-    // Treating budgeted items as raw overrides allows dedicating either raw ores OR intermediates
+    // Treating budgeted items as raw overrides allows capping/dedicating either raw ores OR intermediates
     // (e.g. 240/min Iron Ingot) without expanding upstream behind them.
     rawOverrideSet.add(budgetedId);
   }
+  for (const bannedId of bannedSet) {
+    rawOverrideSet.add(bannedId);
+  }
 
+  const allProfileProducers = buildAllProfileProducers(profile);
   const { effectiveMaxTier, producersByItem } = buildEligibleProducers(
     profile,
-    req.targetItemId,
+    targetSet,
     req.maxTier,
     req.allowAlternates,
-    preferredSet
+    preferredSet,
+    bannedSet
   );
 
   const { relevantItems, relevantRecipes } = collectReachableChain(
     profile,
-    req.targetItemId,
+    targetIds,
     producersByItem,
     rawOverrideSet,
     req.preferredRecipeByItem
@@ -299,27 +414,43 @@ export async function planProductionChain(
   const recipeList = Array.from(relevantRecipes.values());
   const itemList = Array.from(relevantItems);
 
-  // Never silently return a 0-machine "Raw Input -> Target" plan when the target item is craftable
-  // but all of its recipes were filtered out by maxTier or allowAlternates.
-  if (recipeList.length === 0) {
-    const allTargetProducers = Object.values(profile.recipes).filter((r) => {
-      const m = profile.machines[r.machineId];
-      return m && m.category !== 'power' && r.outputs.some((o) => o.itemId === req.targetItemId);
-    });
-    if (allTargetProducers.length > 0) {
-      const stdProducers = allTargetProducers.filter((r) => !r.isAlternate);
-      const minAnyTier = Math.min(...allTargetProducers.map((r) => r.tier));
-      const minStdTier =
-        stdProducers.length > 0 ? Math.min(...stdProducers.map((r) => r.tier)) : minAnyTier;
-      if (minStdTier > effectiveMaxTier) {
-        throw new Error(
-          `No unlocked recipes produce "${targetName}" at Tier ≤ ${effectiveMaxTier}. Raise the Milestone Tier slider to at least Tier ${minStdTier}.`
-        );
-      }
-      if (!req.allowAlternates && stdProducers.length === 0) {
-        throw new Error(
-          `"${targetName}" only has Alternate recipes available at Tier ≤ ${effectiveMaxTier}. Enable "Allow Alternate Recipes" to plan it.`
-        );
+  // Check every target item has at least one unlocked producing recipe (if craftable in profile)
+  for (const target of targets) {
+    const tName = profile.items[target.itemId]?.name ?? target.itemId;
+    const hasReachableProducer = recipeList.some((r) =>
+      r.outputs.some((o) => o.itemId === target.itemId)
+    );
+    if (!hasReachableProducer) {
+      const allTargetProducers = Object.values(profile.recipes).filter((r) => {
+        const m = profile.machines[r.machineId];
+        return m && m.category !== 'power' && r.outputs.some((o) => o.itemId === target.itemId);
+      });
+      if (allTargetProducers.length > 0) {
+        const stdProducers = allTargetProducers.filter((r) => !r.isAlternate);
+        const minAnyTier = Math.min(...allTargetProducers.map((r) => r.tier));
+        const minStdTier =
+          stdProducers.length > 0 ? Math.min(...stdProducers.map((r) => r.tier)) : minAnyTier;
+        if (minStdTier > effectiveMaxTier) {
+          throw new Error(
+            `No unlocked recipes produce "${tName}" at Tier ≤ ${effectiveMaxTier}. Raise the Milestone Tier slider to at least Tier ${minStdTier}.`
+          );
+        }
+        if (!req.allowAlternates && stdProducers.length === 0) {
+          throw new Error(
+            `"${tName}" only has Alternate recipes available at Tier ≤ ${effectiveMaxTier}. Enable "Allow Alternate Recipes" to plan it.`
+          );
+        }
+        if (bannedSet.size > 0) {
+          const bannedNames = Array.from(bannedSet)
+            .map((id) => profile.items[id]?.name ?? id)
+            .join(', ');
+          const altHint = !req.allowAlternates
+            ? ' Enable "Allow Alternate Recipes" to search for alternate paths that avoid banned resources.'
+            : '';
+          throw new Error(
+            `No unlocked recipes can produce "${tName}" without ${bannedNames}.${altHint}`
+          );
+        }
       }
     }
   }
@@ -330,18 +461,18 @@ export async function planProductionChain(
       const budgetNames = Array.from(validBudgets.keys())
         .map((id) => profile.items[id]?.name ?? id)
         .join(', ');
-      const suggested = getRelevantRawResources(
+      const suggested = getRelevantRawResourcesForTargets(
         profile,
-        req.targetItemId,
+        targetIds,
         effectiveMaxTier,
         req.allowAlternates,
-        req.preferredRecipeByItem?.[req.targetItemId]
+        req.preferredRecipeByItem
       )
-        .slice(0, 3)
+        .slice(0, 4)
         .map((r) => profile.items[r.itemId]?.name ?? r.itemId);
       const hint = suggested.length > 0 ? ` Try dedicating ${suggested.join(', ')} instead.` : '';
       throw new Error(
-        `None of the dedicated resources (${budgetNames}) are used by unlocked recipes for "${targetName}".${hint}`
+        `None of the dedicated resources (${budgetNames}) are used by unlocked recipes for "${targetSummaryLabel}".${hint}`
       );
     }
   }
@@ -370,18 +501,24 @@ export async function planProductionChain(
 
     const item = profile.items[itemId];
     const prods = producersByItem.get(itemId) ?? [];
+    const allProds = allProfileProducers.get(itemId) ?? [];
     const isRaw =
-      itemId !== req.targetItemId &&
-      (rawOverrideSet.has(itemId) || (item ? isNaturalRawItem(item, prods) : true));
+      !targetSet.has(itemId) &&
+      (rawOverrideSet.has(itemId) || (item ? isNaturalRawItem(item, prods, allProds) : true));
 
-    if (mode === 'maximize_output') {
-      const budget = validBudgets.get(itemId);
-      if (budget !== undefined) {
-        bounds.push(` 0 <= ${rv} <= ${fmtCoeff(budget)}`);
-      } else if (isRaw) {
+    const budget = validBudgets.get(itemId);
+    if (bannedSet.has(itemId)) {
+      bounds.push(` 0 <= ${rv} <= 0`);
+    } else if (budget !== undefined) {
+      bounds.push(` 0 <= ${rv} <= ${fmtCoeff(budget)}`);
+    } else if (strictBudget) {
+      // Strictly disallow unlisted raw resources or conjured intermediates
+      bounds.push(` 0 <= ${rv} <= 0`);
+    } else if (mode === 'maximize_output' || validBudgets.size > 0 || bannedSet.size > 0) {
+      if (isRaw) {
         bounds.push(` 0 <= ${rv}`);
       } else {
-        // Disallow conjuring the target item or unbudgeted craftable intermediates out of thin air
+        // Disallow conjuring target items or unbudgeted craftable intermediates out of thin air
         bounds.push(` 0 <= ${rv} <= 0`);
       }
     } else {
@@ -416,17 +553,20 @@ export async function planProductionChain(
     flowTermRows.set(itemId, terms);
   }
 
-  let effectiveTargetRate = requestedTargetRate;
-  let pass2TargetRhs = requestedTargetRate;
+  const targetWeightByItem = new Map<string, number>();
+  for (const t of targets) {
+    targetWeightByItem.set(t.itemId, t.ratePerMin);
+  }
 
-  // Pass 1 (maximize_output mode only): find the exact maximum target output achievable under resourceBudgets
-  if (mode === 'maximize_output') {
+  // Helper: solve max scalar scale `t_scale` producing `t_scale * weight_i` of each target
+  const solveMaxScale = () => {
     const pass1Constraints: string[] = [];
     let c1Idx = 0;
     for (const itemId of itemList) {
       const baseTerms = flowTermRows.get(itemId)!;
-      if (itemId === req.targetItemId) {
-        pass1Constraints.push(` c${c1Idx++}: ${baseTerms.join(' ')} - 1 t_out = 0`);
+      const w = targetWeightByItem.get(itemId);
+      if (w !== undefined) {
+        pass1Constraints.push(` c${c1Idx++}: ${baseTerms.join(' ')} - ${fmtCoeff(w)} t_scale = 0`);
       } else {
         pass1Constraints.push(` c${c1Idx++}: ${baseTerms.join(' ')} = 0`);
       }
@@ -434,50 +574,93 @@ export async function planProductionChain(
 
     const pass1Lp = [
       'Maximize',
-      ' obj: + 1 t_out',
+      ' obj: + 1 t_scale',
       'Subject To',
       ...pass1Constraints,
       'Bounds',
       ...bounds,
-      ' 0 <= t_out',
+      ' 0 <= t_scale',
       'End',
     ].join('\n');
 
-    const pass1Sol = highs.solve(pass1Lp);
+    return highs.solve(pass1Lp);
+  };
+
+  const achievedRateByItem = new Map<string, number>();
+  const pass2RhsByItem = new Map<string, number>();
+
+  for (const t of targets) {
+    achievedRateByItem.set(t.itemId, t.ratePerMin);
+    pass2RhsByItem.set(t.itemId, t.ratePerMin);
+  }
+
+  // Pass 1 (maximize_output mode only): find the exact maximum scale achievable under resourceBudgets
+  if (mode === 'maximize_output') {
+    const pass1Sol = solveMaxScale();
     if (pass1Sol.Status === 'Unbounded') {
       const budgetNames = Array.from(validBudgets.keys())
         .map((id) => profile.items[id]?.name ?? id)
         .join(', ');
       const unbudgetedRaws = itemList
         .filter((id) => {
-          if (id === req.targetItemId || validBudgets.has(id)) return false;
+          if (targetSet.has(id) || validBudgets.has(id)) return false;
           const item = profile.items[id];
           const prods = producersByItem.get(id) ?? [];
-          return Boolean(item && isNaturalRawItem(item, prods));
+          const allProds = allProfileProducers.get(id) ?? [];
+          return Boolean(item && isNaturalRawItem(item, prods, allProds));
         })
         .slice(0, 3)
         .map((id) => profile.items[id]?.name ?? id);
       const hint =
         unbudgetedRaws.length > 0
-          ? ` Add a cap on ${unbudgetedRaws.join(', ')} or choose a Preferred Target Recipe.`
-          : ' Try selecting a specific Preferred Target Recipe or disabling Alternates.';
+          ? ` Add a cap on ${unbudgetedRaws.join(', ')}, enable "Restrict to listed resources only", or pick a Preferred Recipe.`
+          : ' Try enabling "Restrict to listed resources only" or selecting a specific Preferred Recipe.';
       throw new Error(
-        `Maximum output of "${targetName}" is unbounded because another recipe path can produce it without being limited by ${budgetNames}.${hint}`
+        `Maximum output of "${targetSummaryLabel}" is unbounded because another recipe path can produce it without being limited by ${budgetNames}.${hint}`
       );
     }
 
-    const tCol = pass1Sol.Columns?.t_out;
-    const maxT = tCol && 'Primal' in tCol ? tCol.Primal : 0;
-    if (pass1Sol.Status !== 'Optimal' || !Number.isFinite(maxT) || maxT <= 1e-4) {
+    const tCol = pass1Sol.Columns?.t_scale;
+    const maxScale = tCol && 'Primal' in tCol ? tCol.Primal : 0;
+    if (pass1Sol.Status !== 'Optimal' || !Number.isFinite(maxScale) || maxScale <= 1e-6) {
+      if (bannedSet.size > 0) {
+        const bannedNames = Array.from(bannedSet)
+          .map((id) => profile.items[id]?.name ?? id)
+          .join(', ');
+        const altHint = !req.allowAlternates
+          ? ' Try enabling "Allow Alternate Recipes" so the planner can route around banned resources.'
+          : '';
+        throw new Error(
+          `Cannot produce "${targetSummaryLabel}" without ${bannedNames} under your current Tier and resource limits.${altHint}`
+        );
+      }
+      const missingRaws = strictBudget
+        ? getRelevantRawResourcesForTargets(
+            profile,
+            targetIds,
+            effectiveMaxTier,
+            req.allowAlternates,
+            req.preferredRecipeByItem
+          )
+            .filter((r) => r.fromStandardPath && !validBudgets.has(r.itemId))
+            .map((r) => profile.items[r.itemId]?.name ?? r.itemId)
+        : [];
+      const missingHint =
+        missingRaws.length > 0
+          ? ` Missing required raw resources: ${missingRaws.join(', ')} (add them or uncheck "Restrict to listed resources only").`
+          : '';
       throw new Error(
-        `Dedicated resources cannot produce "${targetName}" with the current Tier and Recipe settings.`
+        `Dedicated resources cannot produce "${targetSummaryLabel}" with the current Tier and Recipe settings.${missingHint}`
       );
     }
 
-    effectiveTargetRate = roundRate(maxT);
-    // Tiny feasibility margin keeps Pass 2 numerically robust while preserving exact 4-decimal output
-    const eps = Math.min(1e-6, maxT * 1e-7);
-    pass2TargetRhs = Math.max(0, maxT - eps);
+    // Tiny feasibility margin keeps Pass 2 numerically robust while preserving exact 4-decimal outputs
+    const eps = Math.min(1e-6, maxScale * 1e-7);
+    const safeScale = Math.max(0, maxScale - eps);
+    for (const t of targets) {
+      achievedRateByItem.set(t.itemId, roundRate(maxScale * t.ratePerMin));
+      pass2RhsByItem.set(t.itemId, safeScale * t.ratePerMin);
+    }
   }
 
   // Pass 2 (or sole pass in target_output mode): minimize machine count, raw draw, and excess byproducts
@@ -485,7 +668,7 @@ export async function planProductionChain(
   let cIdx = 0;
   for (const itemId of itemList) {
     const terms = flowTermRows.get(itemId)!;
-    const rhs = itemId === req.targetItemId ? pass2TargetRhs : 0;
+    const rhs = pass2RhsByItem.get(itemId) ?? 0;
     constraints.push(` c${cIdx++}: ${terms.join(' ')} = ${fmtCoeff(rhs)}`);
   }
 
@@ -501,8 +684,54 @@ export async function planProductionChain(
 
   const solution = highs.solve(lp);
   if (solution.Status !== 'Optimal') {
+    if (bannedSet.size > 0 && validBudgets.size === 0) {
+      const bannedNames = Array.from(bannedSet)
+        .map((id) => profile.items[id]?.name ?? id)
+        .join(', ');
+      const altHint = !req.allowAlternates
+        ? ' Enable "Allow Alternate Recipes" to search for alternate paths that avoid banned resources.'
+        : ' No unlocked recipe path (including Alternates at this Tier) can make all targets without it.';
+      throw new Error(
+        `Cannot produce "${targetSummaryLabel}" without ${bannedNames}.${altHint}`
+      );
+    }
+    // Provide a rich, actionable message when Resource Limits capped the target output
+    if (mode === 'target_output' && validBudgets.size > 0) {
+      const diag = solveMaxScale();
+      const dCol = diag.Columns?.t_scale;
+      const maxScale = dCol && 'Primal' in dCol ? dCol.Primal : 0;
+      if (diag.Status === 'Optimal' && Number.isFinite(maxScale) && maxScale > 1e-4 && maxScale < 1) {
+        const pct = Math.round(maxScale * 1000) / 10;
+        const previewRates = targets
+          .map((t) => {
+            const it = profile.items[t.itemId];
+            const unit = it?.form !== 'solid' ? ' m³/min' : '/min';
+            return `${roundRate(t.ratePerMin * maxScale)}${unit} ${it?.name ?? t.itemId}`;
+          })
+          .join(', ');
+        throw new Error(
+          `Resource limits cannot sustain 100% of your targets — max achievable is ${pct}% (${previewRates}). Switch to "From Resources" mode to build the maximum optimal factory within these limits, or raise your resource caps.`
+        );
+      }
+      if (strictBudget) {
+        const missingRaws = getRelevantRawResourcesForTargets(
+          profile,
+          targetIds,
+          effectiveMaxTier,
+          req.allowAlternates,
+          req.preferredRecipeByItem
+        )
+          .filter((r) => r.fromStandardPath && !validBudgets.has(r.itemId))
+          .map((r) => profile.items[r.itemId]?.name ?? r.itemId);
+        if (missingRaws.length > 0) {
+          throw new Error(
+            `Cannot produce "${targetSummaryLabel}" using only the listed resources — missing ${missingRaws.join(', ')}. Add those resources or uncheck "Restrict to listed resources only".`
+          );
+        }
+      }
+    }
     throw new Error(
-      `Unable to plan a feasible production chain for "${targetName}" (solver status: ${solution.Status}).`
+      `Unable to plan a feasible production chain for "${targetSummaryLabel}" (solver status: ${solution.Status}).`
     );
   }
 
@@ -572,16 +801,28 @@ export async function planProductionChain(
     machineNodeByRecipe.set(ar.recipe.id, mn);
   }
 
-  // Target Output Sink (0 MW storage/demand endpoint)
-  const targetSink: SinkNode = {
-    id: wid('target'),
-    kind: 'sink',
-    position: { x: 0, y: 0 },
-    label: `Target: ${profile.items[req.targetItemId]?.name ?? req.targetItemId}`,
-    itemId: req.targetItemId,
-    sinkMode: 'storage',
-  };
-  nodes.push(targetSink);
+  // Target Output Sinks (one 0 MW storage/demand endpoint per target item).
+  // When a target item is ALSO consumed by another machine in the same factory (e.g. planning
+  // both Reinforced Iron Plate AND Modular Frame together), set rateCapPerMin on the Target Sink
+  // so the Splitter never starves the downstream machine!
+  const targetSinkByItem = new Map<string, SinkNode>();
+  for (const target of targets) {
+    const alsoConsumedByMachine = activeRecipes.some((ar) =>
+      ar.recipe.inputs.some((inp) => inp.itemId === target.itemId)
+    );
+    const achieved = achievedRateByItem.get(target.itemId) ?? target.ratePerMin;
+    const sink: SinkNode = {
+      id: wid('target'),
+      kind: 'sink',
+      position: { x: 0, y: 0 },
+      label: `Target: ${profile.items[target.itemId]?.name ?? target.itemId}`,
+      itemId: target.itemId,
+      sinkMode: 'storage',
+      ...(alsoConsumedByMachine ? { rateCapPerMin: achieved } : {}),
+    };
+    nodes.push(sink);
+    targetSinkByItem.set(target.itemId, sink);
+  }
 
   // Overflow Sinks for any surplus byproducts
   const overflowSinkByItem = new Map<string, SinkNode>();
@@ -624,8 +865,9 @@ export async function planProductionChain(
         });
       }
     }
-    if (itemId === req.targetItemId) {
-      consumers.push({ nodeId: targetSink.id, handle: 'in-sink' });
+    const tSink = targetSinkByItem.get(itemId);
+    if (tSink) {
+      consumers.push({ nodeId: tSink.id, handle: 'in-sink' });
     }
     const ovSink = overflowSinkByItem.get(itemId);
     if (ovSink) {
@@ -815,8 +1057,13 @@ export async function planProductionChain(
     graph: { nodes, edges },
     summary: {
       mode,
-      targetItemId: req.targetItemId,
-      targetRatePerMin: effectiveTargetRate,
+      targetItemId: primaryTarget.itemId,
+      targetRatePerMin: achievedRateByItem.get(primaryTarget.itemId) ?? primaryTarget.ratePerMin,
+      targetOutputs: targets.map((t) => ({
+        itemId: t.itemId,
+        ratePerMin: achievedRateByItem.get(t.itemId) ?? t.ratePerMin,
+        requestedRatePerMin: t.ratePerMin,
+      })),
       selectedRecipes: activeRecipes.map((ar) => ({
         recipeId: ar.recipe.id,
         machineCount: ar.machineCount,
@@ -824,6 +1071,7 @@ export async function planProductionChain(
       rawInputs,
       byproducts,
       limitingResourceIds,
+      bannedResourceIds: Array.from(bannedSet),
     },
   };
 }

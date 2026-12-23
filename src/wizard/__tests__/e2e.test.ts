@@ -460,3 +460,176 @@ describe('Auto-Expand Maximize from Dedicated Resources & Supply Downstream Reca
     expect(updatedLime.ratePerMin).toBeCloseTo(360, 2);
   });
 });
+
+describe('Auto-Expand Multi-Item Planning, Resource Limits, and Banned Resources', () => {
+  it('plans multiple items together including an intermediate target (RIP + Rotor + Modular Frame) and solves cleanly', async () => {
+    const vanilla = loadProfile('vanilla');
+    const rip = findItem(vanilla, 'Reinforced Iron Plate');
+    const rotor = findItem(vanilla, 'Rotor');
+    const frame = findItem(vanilla, 'Modular Frame');
+
+    const plan = await planProductionChain(vanilla, {
+      targetItemId: rip.id,
+      targetRatePerMin: 10,
+      targetOutputs: [
+        { itemId: rip.id, ratePerMin: 10 },
+        { itemId: rotor.id, ratePerMin: 10 },
+        { itemId: frame.id, ratePerMin: 5 },
+      ],
+      maxTier: 4,
+      allowAlternates: false,
+    });
+
+    expect(plan.summary.targetOutputs).toHaveLength(3);
+    const solved = await solveFactoryGraph(plan.graph, vanilla);
+    expect(solved.status).toBe('optimal');
+
+    // All 3 Target Sinks must receive their exact requested rates (Modular Frame must NOT starve RIP!)
+    for (const [itemId, expected] of [
+      [rip.id, 10],
+      [rotor.id, 10],
+      [frame.id, 5],
+    ] as const) {
+      const sink = plan.graph.nodes.find(
+        (n) => n.kind === 'sink' && !n.isOverflowSink && n.itemId === itemId
+      );
+      expect(sink).toBeDefined();
+      expect(solved.nodes[sink!.id].inputRates[itemId]).toBeCloseTo(expected, 2);
+    }
+  });
+
+  it('maximizes multiple items in exact ratio under strict resource limits (Iron Ore 240/min)', async () => {
+    const vanilla = loadProfile('vanilla');
+    const plate = findItem(vanilla, 'Iron Plate');
+    const rod = findItem(vanilla, 'Iron Rod');
+    const ironOre = findItem(vanilla, 'Iron Ore');
+
+    // Iron Plate takes 1.5 Iron Ore each; Iron Rod takes 1.0 Iron Ore each.
+    // Ratio 1 Plate : 2 Rods -> per unit scale: 1*1.5 + 2*1.0 = 3.5 Iron Ore.
+    // At 240 Iron Ore/min: scale = 240 / 3.5 = 68.5714 -> 68.5714 Plate + 137.1429 Rod!
+    const plan = await planProductionChain(vanilla, {
+      targetItemId: plate.id,
+      targetRatePerMin: 1,
+      targetOutputs: [
+        { itemId: plate.id, ratePerMin: 1 },
+        { itemId: rod.id, ratePerMin: 2 },
+      ],
+      maxTier: 4,
+      allowAlternates: false,
+      mode: 'maximize_output',
+      resourceBudgets: { [ironOre.id]: 240 },
+      strictResourceBudget: true,
+    });
+
+    expect(plan.summary.limitingResourceIds).toContain(ironOre.id);
+    expect(plan.summary.rawInputs).toHaveLength(1);
+    expect(plan.summary.rawInputs[0].itemId).toBe(ironOre.id);
+    expect(plan.summary.rawInputs[0].ratePerMin).toBeCloseTo(240, 2);
+
+    const outPlate = plan.summary.targetOutputs.find((o) => o.itemId === plate.id)!;
+    const outRod = plan.summary.targetOutputs.find((o) => o.itemId === rod.id)!;
+    expect(outPlate.ratePerMin).toBeCloseTo(240 / 3.5, 2);
+    expect(outRod.ratePerMin).toBeCloseTo((240 / 3.5) * 2, 2);
+
+    const solved = await solveFactoryGraph(plan.graph, vanilla);
+    expect(solved.status).toBe('optimal');
+  });
+
+  it('Target Output mode enforces resource limits and reports exact max achievable % when exceeded', async () => {
+    const vanilla = loadProfile('vanilla');
+    const plate = findItem(vanilla, 'Iron Plate');
+    const ironOre = findItem(vanilla, 'Iron Ore');
+
+    // 100 Iron Plate/min requires 150 Iron Ore/min, but cap is 75 Iron Ore/min (50%)
+    await expect(
+      planProductionChain(vanilla, {
+        targetItemId: plate.id,
+        targetRatePerMin: 100,
+        maxTier: 4,
+        allowAlternates: false,
+        mode: 'target_output',
+        resourceBudgets: { [ironOre.id]: 75 },
+      })
+    ).rejects.toThrow(/50%/i);
+  });
+
+  it('plans around Banned Resources using alternate recipes (Computer without Crude Oil; RIP without Screws)', async () => {
+    const vanilla = loadProfile('vanilla');
+    const computer = findItem(vanilla, 'Computer');
+    const crudeOil = findItem(vanilla, 'Crude Oil');
+
+    // Standard Computer needs Plastic (Crude Oil), so banning Crude Oil with alternates OFF must fail cleanly
+    await expect(
+      planProductionChain(vanilla, {
+        targetItemId: computer.id,
+        targetRatePerMin: 5,
+        maxTier: 8,
+        allowAlternates: false,
+        bannedResourceIds: [crudeOil.id],
+      })
+    ).rejects.toThrow(/without Crude Oil/i);
+
+    // With alternates ON, HiGHS routes around Crude Oil completely via Crystal Computer + Silicon Circuit Board!
+    const noOilPlan = await planProductionChain(vanilla, {
+      targetItemId: computer.id,
+      targetRatePerMin: 5,
+      maxTier: 8,
+      allowAlternates: true,
+      bannedResourceIds: [crudeOil.id],
+    });
+    expect(noOilPlan.summary.bannedResourceIds).toContain(crudeOil.id);
+    expect(noOilPlan.summary.rawInputs.some((r) => r.itemId === crudeOil.id)).toBe(false);
+    const noOilSolved = await solveFactoryGraph(noOilPlan.graph, vanilla);
+    expect(noOilSolved.status).toBe('optimal');
+    const compSink = noOilPlan.graph.nodes.find((n) => n.kind === 'sink' && !n.isOverflowSink)!;
+    expect(noOilSolved.nodes[compSink.id].inputRates[computer.id]).toBeCloseTo(5, 2);
+
+    // Banning Screws on Reinforced Iron Plate routes via Stitched Iron Plate with zero Screw machines!
+    const rip = findItem(vanilla, 'Reinforced Iron Plate');
+    const screw = findItem(vanilla, 'Screws');
+    const noScrewPlan = await planProductionChain(vanilla, {
+      targetItemId: rip.id,
+      targetRatePerMin: 10,
+      maxTier: 6,
+      allowAlternates: true,
+      bannedResourceIds: [screw.id],
+    });
+    const usesScrew = noScrewPlan.summary.selectedRecipes.some((sr) => {
+      const rec = vanilla.recipes[sr.recipeId];
+      return rec.inputs.some((i) => i.itemId === screw.id) || rec.outputs.some((o) => o.itemId === screw.id);
+    });
+    expect(usesScrew).toBe(false);
+    const noScrewSolved = await solveFactoryGraph(noScrewPlan.graph, vanilla);
+    expect(noScrewSolved.status).toBe('optimal');
+  });
+
+  it('plans around banned Raw Quartz / Bauxite when alternates exist, and reports cleanly when impossible', async () => {
+    const vanilla = loadProfile('vanilla');
+    const alclad = findItem(vanilla, 'Alclad Aluminum Sheet');
+    const bauxite = findItem(vanilla, 'Bauxite');
+    const rawQuartz = findItem(vanilla, 'Raw Quartz');
+
+    // Alclad Aluminum Sheet can be made WITHOUT Raw Quartz (via Sloppy Alumina + Pure Aluminum Ingot!)
+    const noQuartzPlan = await planProductionChain(vanilla, {
+      targetItemId: alclad.id,
+      targetRatePerMin: 30,
+      maxTier: 8,
+      allowAlternates: true,
+      bannedResourceIds: [rawQuartz.id],
+    });
+    expect(noQuartzPlan.summary.rawInputs.some((r) => r.itemId === rawQuartz.id)).toBe(false);
+    const solved = await solveFactoryGraph(noQuartzPlan.graph, vanilla);
+    expect(solved.status).toBe('optimal');
+
+    // At Tier 7-8 (no Converter), Alclad Aluminum Sheet cannot be made without Bauxite -> clear error!
+    await expect(
+      planProductionChain(vanilla, {
+        targetItemId: alclad.id,
+        targetRatePerMin: 30,
+        maxTier: 8,
+        allowAlternates: true,
+        bannedResourceIds: [bauxite.id],
+      })
+    ).rejects.toThrow(/without Bauxite/i);
+  });
+});

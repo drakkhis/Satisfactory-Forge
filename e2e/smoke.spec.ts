@@ -243,4 +243,52 @@ test.describe('Satisfactory Forge UI Smoke Suite (D12)', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('7. Multi-item Auto-Expand with Resource Limits & Banned Resources plans optimal factory', async ({
+    page,
+  }) => {
+    const errors = trackPageErrors(page);
+    await waitForAppReady(page);
+
+    await page.getByTitle('Clear Canvas').click();
+    await expect
+      .poll(() => page.locator('.react-flow__node').count(), { timeout: 10_000 })
+      .toBe(0);
+
+    await page.getByRole('button', { name: /Auto-Expand/i }).click();
+    const searchInput = page.getByPlaceholder(/Filter items/i);
+
+    // Select first target: Iron Plate
+    await searchInput.fill('Iron Plate');
+    await page.getByRole('option', { name: /^Iron Plate/i }).first().click();
+
+    // Add second target: Iron Rod via the "+" button
+    await searchInput.fill('Iron Rod');
+    await page.getByRole('button', { name: /Add Iron Rod target/i }).click();
+
+    // Switch to From Resources, set Iron Ore to 240, ban Copper Ore
+    await page.getByRole('tab', { name: /From Resources/i }).click();
+    const oreInput = page.getByLabel(/Iron Ore dedicated rate/i);
+    await expect(oreInput).toBeVisible();
+    await oreInput.fill('240');
+
+    await page.getByLabel(/Ban a resource or intermediate/i).selectOption({ label: 'Copper Ore' });
+    await expect(page.getByTestId('wizard-banned-resources')).toContainText('Copper Ore');
+
+    // Calculate optimal multi-item factory and insert
+    await page.getByRole('button', { name: /Calculate Chain/i }).click();
+    const maxBanner = page.getByTestId('wizard-max-output-banner');
+    await expect(maxBanner).toBeVisible({ timeout: 20_000 });
+    await expect(maxBanner).toContainText('Iron Plate');
+    await expect(maxBanner).toContainText('Iron Rod');
+
+    await page.getByRole('button', { name: /Insert onto Canvas/i }).click();
+    await expect(maxBanner).toBeHidden();
+    await page.getByRole('button', { name: 'Fit View' }).click();
+    await expect
+      .poll(() => page.locator('.react-flow__node').count(), { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(5);
+
+    expect(errors).toEqual([]);
+  });
 });
