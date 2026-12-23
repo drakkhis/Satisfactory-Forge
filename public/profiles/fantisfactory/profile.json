@@ -15,86 +15,18 @@
     "fontDisplay": "'Inter', system-ui, sans-serif"
   },
   "items": {
-    "mortared_steel_beam": {
-      "id": "mortared_steel_beam",
-      "name": "Mortared Steel Beam",
+    "rough_fieldstone": {
+      "id": "rough_fieldstone",
+      "name": "Rough Fieldstone",
       "aliases": [
-        "Encased Industrial Beam",
-        "Mortared Beam"
+        "Limestone",
+        "Fieldstone"
       ],
       "form": "solid",
-      "sinkPoints": 528,
+      "sinkPoints": 2,
       "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_mortared_steel_beam.png"
-    },
-    "dressed_stone_frame": {
-      "id": "dressed_stone_frame",
-      "name": "Dressed Stone Frame",
-      "aliases": [
-        "Modular Frame",
-        "Stone Frame"
-      ],
-      "form": "solid",
-      "sinkPoints": 408,
-      "stackSize": 50,
-      "icon": "/profiles/fantisfactory/icons/item_dressed_stone_frame.png"
-    },
-    "drawn_copper_wire": {
-      "id": "drawn_copper_wire",
-      "name": "Drawn Copper Wire",
-      "aliases": [
-        "Wire"
-      ],
-      "form": "solid",
-      "sinkPoints": 6,
-      "stackSize": 500,
-      "icon": "/profiles/fantisfactory/icons/item_drawn_copper_wire.png"
-    },
-    "clockwork_escapement": {
-      "id": "clockwork_escapement",
-      "name": "Clockwork Escapement",
-      "aliases": [
-        "Motor",
-        "Escapement"
-      ],
-      "form": "solid",
-      "sinkPoints": 1520,
-      "stackSize": 50,
-      "icon": "/profiles/fantisfactory/icons/item_clockwork_escapement.png"
-    },
-    "hammered_copper_sheet": {
-      "id": "hammered_copper_sheet",
-      "name": "Hammered Copper Sheet",
-      "aliases": [
-        "Copper Sheet"
-      ],
-      "form": "solid",
-      "sinkPoints": 24,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_hammered_copper_sheet.png"
-    },
-    "elastic_resin": {
-      "id": "elastic_resin",
-      "name": "Elastic Resin",
-      "aliases": [
-        "Rubber",
-        "Resin"
-      ],
-      "form": "solid",
-      "sinkPoints": 60,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_elastic_resin.png"
-    },
-    "sun_gold_wire": {
-      "id": "sun_gold_wire",
-      "name": "Sun-Gold Wire",
-      "aliases": [
-        "Quickwire"
-      ],
-      "form": "solid",
-      "sinkPoints": 17,
-      "stackSize": 500,
-      "icon": "/profiles/fantisfactory/icons/item_sun_gold_wire.png"
+      "icon": "/profiles/fantisfactory/icons/item_rough_fieldstone.png",
+      "isRawResource": true
     },
     "iron_fittings": {
       "id": "iron_fittings",
@@ -108,6 +40,29 @@
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_iron_fittings.png"
     },
+    "drawn_copper_wire": {
+      "id": "drawn_copper_wire",
+      "name": "Drawn Copper Wire",
+      "aliases": [
+        "Wire"
+      ],
+      "form": "solid",
+      "sinkPoints": 6,
+      "stackSize": 500,
+      "icon": "/profiles/fantisfactory/icons/item_drawn_copper_wire.png"
+    },
+    "timber_planks": {
+      "id": "timber_planks",
+      "name": "Timber Planks",
+      "aliases": [
+        "(New Mod Addition — Tier 0/1 Construction Lumber)",
+        "Planks"
+      ],
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_timber_planks.png"
+    },
     "wrought_iron_plate": {
       "id": "wrought_iron_plate",
       "name": "Wrought Iron Plate",
@@ -118,6 +73,42 @@
       "sinkPoints": 6,
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_wrought_iron_plate.png"
+    },
+    "insulated_conduit_braid": {
+      "id": "insulated_conduit_braid",
+      "name": "Insulated Conduit Braid",
+      "aliases": [
+        "Cable",
+        "Braid"
+      ],
+      "form": "solid",
+      "sinkPoints": 24,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_insulated_conduit_braid.png"
+    },
+    "riveted_iron_plate": {
+      "id": "riveted_iron_plate",
+      "name": "Riveted Iron Plate",
+      "aliases": [
+        "Reinforced Iron Plate",
+        "Riveted Plate"
+      ],
+      "form": "solid",
+      "sinkPoints": 120,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_riveted_iron_plate.png"
+    },
+    "iron_gear": {
+      "id": "iron_gear",
+      "name": "Iron Gear",
+      "aliases": [
+        "Rotor",
+        "Gear"
+      ],
+      "form": "solid",
+      "sinkPoints": 140,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_iron_gear.png"
     },
     "cut_stone": {
       "id": "cut_stone",
@@ -130,29 +121,41 @@
       "stackSize": 500,
       "icon": "/profiles/fantisfactory/icons/item_cut_stone.png"
     },
-    "guild_trussing": {
-      "id": "guild_trussing",
-      "name": "Guild Trussing",
+    "dressed_stone_frame": {
+      "id": "dressed_stone_frame",
+      "name": "Dressed Stone Frame",
       "aliases": [
-        "Heavy Modular Frame",
-        "Guild Truss"
+        "Modular Frame",
+        "Stone Frame"
       ],
       "form": "solid",
-      "sinkPoints": 10800,
+      "sinkPoints": 408,
       "stackSize": 50,
-      "icon": "/profiles/fantisfactory/icons/item_guild_trussing.png"
+      "icon": "/profiles/fantisfactory/icons/item_dressed_stone_frame.png"
     },
-    "arcane_computing_matrix": {
-      "id": "arcane_computing_matrix",
-      "name": "Arcane Computing Matrix",
+    "clockwork_escapement": {
+      "id": "clockwork_escapement",
+      "name": "Clockwork Escapement",
       "aliases": [
-        "Computer",
-        "Matrix"
+        "Motor",
+        "Escapement"
       ],
       "form": "solid",
-      "sinkPoints": 8352,
+      "sinkPoints": 1520,
       "stackSize": 50,
-      "icon": "/profiles/fantisfactory/icons/item_arcane_computing_matrix.png"
+      "icon": "/profiles/fantisfactory/icons/item_clockwork_escapement.png"
+    },
+    "mortared_steel_beam": {
+      "id": "mortared_steel_beam",
+      "name": "Mortared Steel Beam",
+      "aliases": [
+        "Encased Industrial Beam",
+        "Mortared Beam"
+      ],
+      "form": "solid",
+      "sinkPoints": 528,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_mortared_steel_beam.png"
     },
     "brass_tubing": {
       "id": "brass_tubing",
@@ -166,6 +169,17 @@
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_brass_tubing.png"
     },
+    "hammered_copper_sheet": {
+      "id": "hammered_copper_sheet",
+      "name": "Hammered Copper Sheet",
+      "aliases": [
+        "Copper Sheet"
+      ],
+      "form": "solid",
+      "sinkPoints": 24,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_hammered_copper_sheet.png"
+    },
     "steel_girder": {
       "id": "steel_girder",
       "name": "Steel Girder",
@@ -177,6 +191,18 @@
       "sinkPoints": 64,
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_steel_girder.png"
+    },
+    "elastic_resin": {
+      "id": "elastic_resin",
+      "name": "Elastic Resin",
+      "aliases": [
+        "Rubber",
+        "Resin"
+      ],
+      "form": "solid",
+      "sinkPoints": 60,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_elastic_resin.png"
     },
     "tempered_alchemical_glass": {
       "id": "tempered_alchemical_glass",
@@ -190,37 +216,41 @@
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_tempered_alchemical_glass.png"
     },
-    "silica": {
-      "id": "silica",
-      "name": "Silica",
-      "form": "solid",
-      "sinkPoints": 20,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_silica.png"
-    },
-    "swift_weave_conduit": {
-      "id": "swift_weave_conduit",
-      "name": "Swift-Weave Conduit",
+    "clockwork_cogitator": {
+      "id": "clockwork_cogitator",
+      "name": "Clockwork Cogitator",
       "aliases": [
-        "High-Speed Connector",
-        "Conduit"
+        "Circuit Board",
+        "Cogitator"
       ],
       "form": "solid",
-      "sinkPoints": 3776,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_swift_weave_conduit.png"
+      "sinkPoints": 696,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_clockwork_cogitator.png"
     },
-    "gilded_sky_silver_plate": {
-      "id": "gilded_sky_silver_plate",
-      "name": "Gilded Sky-Silver Plate",
+    "arcane_computing_matrix": {
+      "id": "arcane_computing_matrix",
+      "name": "Arcane Computing Matrix",
       "aliases": [
-        "Alclad Aluminum Sheet",
-        "Gilded Plate"
+        "Computer",
+        "Matrix"
       ],
       "form": "solid",
-      "sinkPoints": 266,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_gilded_sky_silver_plate.png"
+      "sinkPoints": 8352,
+      "stackSize": 50,
+      "icon": "/profiles/fantisfactory/icons/item_arcane_computing_matrix.png"
+    },
+    "guild_trussing": {
+      "id": "guild_trussing",
+      "name": "Guild Trussing",
+      "aliases": [
+        "Heavy Modular Frame",
+        "Guild Truss"
+      ],
+      "form": "solid",
+      "sinkPoints": 10800,
+      "stackSize": 50,
+      "icon": "/profiles/fantisfactory/icons/item_guild_trussing.png"
     },
     "runed_sky_silver_casing": {
       "id": "runed_sky_silver_casing",
@@ -233,30 +263,6 @@
       "sinkPoints": 393,
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_runed_sky_silver_casing.png"
-    },
-    "astral_resonator": {
-      "id": "astral_resonator",
-      "name": "Astral Resonator",
-      "aliases": [
-        "Radio Control Unit",
-        "Resonator"
-      ],
-      "form": "solid",
-      "sinkPoints": 32352,
-      "stackSize": 50,
-      "icon": "/profiles/fantisfactory/icons/item_astral_resonator.png"
-    },
-    "runic_limiter": {
-      "id": "runic_limiter",
-      "name": "Runic Limiter",
-      "aliases": [
-        "AI Limiter",
-        "Limiter"
-      ],
-      "form": "solid",
-      "sinkPoints": 920,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_runic_limiter.png"
     },
     "aether_vortex_turbine": {
       "id": "aether_vortex_turbine",
@@ -282,6 +288,18 @@
       "stackSize": 50,
       "icon": "/profiles/fantisfactory/icons/item_archmage_grimoire.png"
     },
+    "sky_silver_lattice_frame": {
+      "id": "sky_silver_lattice_frame",
+      "name": "Sky-Silver Lattice Frame",
+      "aliases": [
+        "Fused Modular Frame",
+        "Lattice Frame"
+      ],
+      "form": "solid",
+      "sinkPoints": 62840,
+      "stackSize": 50,
+      "icon": "/profiles/fantisfactory/icons/item_sky_silver_lattice_frame.png"
+    },
     "frost_rune_condenser": {
       "id": "frost_rune_condenser",
       "name": "Frost-Rune Condenser",
@@ -293,6 +311,41 @@
       "sinkPoints": 12006,
       "stackSize": 100,
       "icon": "/profiles/fantisfactory/icons/item_frost_rune_condenser.png"
+    },
+    "sun_gold_wire": {
+      "id": "sun_gold_wire",
+      "name": "Sun-Gold Wire",
+      "aliases": [
+        "Quickwire"
+      ],
+      "form": "solid",
+      "sinkPoints": 17,
+      "stackSize": 500,
+      "icon": "/profiles/fantisfactory/icons/item_sun_gold_wire.png"
+    },
+    "astral_resonator": {
+      "id": "astral_resonator",
+      "name": "Astral Resonator",
+      "aliases": [
+        "Radio Control Unit",
+        "Resonator"
+      ],
+      "form": "solid",
+      "sinkPoints": 32352,
+      "stackSize": 50,
+      "icon": "/profiles/fantisfactory/icons/item_astral_resonator.png"
+    },
+    "astral_fluctuator": {
+      "id": "astral_fluctuator",
+      "name": "Astral Fluctuator",
+      "aliases": [
+        "SAM Fluctuator",
+        "Fluctuator"
+      ],
+      "form": "solid",
+      "sinkPoints": 1968,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_astral_fluctuator.png"
     },
     "chrono_shard": {
       "id": "chrono_shard",
@@ -317,120 +370,6 @@
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_astral_sigil_lattice.png"
     },
-    "timber_planks": {
-      "id": "timber_planks",
-      "name": "Timber Planks",
-      "aliases": [
-        "(New Mod Addition — Tier 0/1 Construction Lumber)",
-        "Planks"
-      ],
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_timber_planks.png"
-    },
-    "somersloop": {
-      "id": "somersloop",
-      "name": "Somersloop",
-      "aliases": [
-        "Somersloop Analysis"
-      ],
-      "form": "solid",
-      "sinkPoints": 0,
-      "stackSize": 50,
-      "icon": "/profiles/fantisfactory/icons/item_somersloop.png",
-      "isRawResource": true
-    },
-    "astral_fluctuator": {
-      "id": "astral_fluctuator",
-      "name": "Astral Fluctuator",
-      "aliases": [
-        "SAM Fluctuator",
-        "Fluctuator"
-      ],
-      "form": "solid",
-      "sinkPoints": 1968,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_astral_fluctuator.png"
-    },
-    "insulated_conduit_braid": {
-      "id": "insulated_conduit_braid",
-      "name": "Insulated Conduit Braid",
-      "aliases": [
-        "Cable",
-        "Braid"
-      ],
-      "form": "solid",
-      "sinkPoints": 24,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_insulated_conduit_braid.png"
-    },
-    "crystal_oscillator": {
-      "id": "crystal_oscillator",
-      "name": "Crystal Oscillator",
-      "form": "solid",
-      "sinkPoints": 3072,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_crystal_oscillator.png"
-    },
-    "iron_gear": {
-      "id": "iron_gear",
-      "name": "Iron Gear",
-      "aliases": [
-        "Rotor",
-        "Gear"
-      ],
-      "form": "solid",
-      "sinkPoints": 140,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_iron_gear.png"
-    },
-    "clockwork_cogitator": {
-      "id": "clockwork_cogitator",
-      "name": "Clockwork Cogitator",
-      "aliases": [
-        "Circuit Board",
-        "Cogitator"
-      ],
-      "form": "solid",
-      "sinkPoints": 696,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_clockwork_cogitator.png"
-    },
-    "riveted_iron_plate": {
-      "id": "riveted_iron_plate",
-      "name": "Riveted Iron Plate",
-      "aliases": [
-        "Reinforced Iron Plate",
-        "Riveted Plate"
-      ],
-      "form": "solid",
-      "sinkPoints": 120,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_riveted_iron_plate.png"
-    },
-    "quartz_crystal": {
-      "id": "quartz_crystal",
-      "name": "Quartz Crystal",
-      "form": "solid",
-      "sinkPoints": 50,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_quartz_crystal.png",
-      "isRawResource": true
-    },
-    "sky_silver_lattice_frame": {
-      "id": "sky_silver_lattice_frame",
-      "name": "Sky-Silver Lattice Frame",
-      "aliases": [
-        "Fused Modular Frame",
-        "Lattice Frame"
-      ],
-      "form": "solid",
-      "sinkPoints": 62840,
-      "stackSize": 50,
-      "icon": "/profiles/fantisfactory/icons/item_sky_silver_lattice_frame.png",
-      "isRawResource": true
-    },
     "hand_dredge_rig": {
       "id": "hand_dredge_rig",
       "name": "Hand Dredge Rig",
@@ -443,116 +382,28 @@
       "stackSize": 50,
       "icon": "/profiles/fantisfactory/icons/item_hand_dredge_rig.png"
     },
-    "mainspring_drum": {
-      "id": "mainspring_drum",
-      "name": "Mainspring Drum",
+    "gilded_sky_silver_plate": {
+      "id": "gilded_sky_silver_plate",
+      "name": "Gilded Sky-Silver Plate",
       "aliases": [
-        "Stator",
-        "Mainspring"
+        "Alclad Aluminum Sheet",
+        "Gilded Plate"
       ],
       "form": "solid",
-      "sinkPoints": 240,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_mainspring_drum.png"
-    },
-    "chrono_arcane_matrix": {
-      "id": "chrono_arcane_matrix",
-      "name": "Chrono-Arcane Matrix",
-      "aliases": [
-        "Neural-Quantum Processor",
-        "Chrono Matrix"
-      ],
-      "form": "solid",
-      "sinkPoints": 248034,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_chrono_arcane_matrix.png"
-    },
-    "brushwood_herbs": {
-      "id": "brushwood_herbs",
-      "name": "Brushwood & Herbs",
-      "aliases": [
-        "Leaves",
-        "Brush"
-      ],
-      "form": "solid",
-      "sinkPoints": 3,
-      "stackSize": 500,
-      "icon": "/profiles/fantisfactory/icons/item_brushwood_herbs.png",
-      "isRawResource": true
-    },
-    "mulched_biomass": {
-      "id": "mulched_biomass",
-      "name": "Mulched Biomass",
-      "aliases": [
-        "Biomass",
-        "Mulch"
-      ],
-      "form": "solid",
-      "sinkPoints": 12,
+      "sinkPoints": 266,
       "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_mulched_biomass.png"
+      "icon": "/profiles/fantisfactory/icons/item_gilded_sky_silver_plate.png"
     },
-    "reality_anchor": {
-      "id": "reality_anchor",
-      "name": "Reality Anchor",
+    "somersloop": {
+      "id": "somersloop",
+      "name": "Somersloop",
       "aliases": [
-        "Superposition Oscillator"
+        "Somersloop Analysis"
       ],
       "form": "solid",
-      "sinkPoints": 37292,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_reality_anchor.png"
-    },
-    "timber_logs": {
-      "id": "timber_logs",
-      "name": "Timber Logs",
-      "aliases": [
-        "Wood",
-        "Logs"
-      ],
-      "form": "solid",
-      "sinkPoints": 30,
-      "stackSize": 200,
-      "icon": "/profiles/fantisfactory/icons/item_timber_logs.png",
-      "isRawResource": true
-    },
-    "rough_fieldstone": {
-      "id": "rough_fieldstone",
-      "name": "Rough Fieldstone",
-      "aliases": [
-        "Limestone",
-        "Fieldstone"
-      ],
-      "form": "solid",
-      "sinkPoints": 2,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_rough_fieldstone.png",
-      "isRawResource": true
-    },
-    "bog_iron": {
-      "id": "bog_iron",
-      "name": "Bog Iron",
-      "aliases": [
-        "Iron Ore"
-      ],
-      "form": "solid",
-      "sinkPoints": 1,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_bog_iron.png",
-      "isRawResource": true
-    },
-    "awakened_astral_matter": {
-      "id": "awakened_astral_matter",
-      "name": "Awakened Astral Matter",
-      "aliases": [
-        "Reanimated SAM",
-        "Astral Matter",
-        "SAM Reanimation"
-      ],
-      "form": "solid",
-      "sinkPoints": 160,
-      "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_awakened_astral_matter.png",
+      "sinkPoints": 0,
+      "stackSize": 50,
+      "icon": "/profiles/fantisfactory/icons/item_somersloop.png",
       "isRawResource": true
     },
     "spire_framing_truss": {
@@ -652,6 +503,14 @@
       "stackSize": 50,
       "icon": "/profiles/fantisfactory/icons/item_fireball_orb.png"
     },
+    "crystal_oscillator": {
+      "id": "crystal_oscillator",
+      "name": "Crystal Oscillator",
+      "form": "solid",
+      "sinkPoints": 3072,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_crystal_oscillator.png"
+    },
     "aether_tempest_orb": {
       "id": "aether_tempest_orb",
       "name": "Aether Tempest Orb",
@@ -664,6 +523,19 @@
       "sinkPoints": 1533,
       "stackSize": 50,
       "icon": "/profiles/fantisfactory/icons/item_aether_tempest_orb.png"
+    },
+    "awakened_astral_matter": {
+      "id": "awakened_astral_matter",
+      "name": "Awakened Astral Matter",
+      "aliases": [
+        "Reanimated SAM",
+        "Astral Matter",
+        "SAM Reanimation"
+      ],
+      "form": "solid",
+      "sinkPoints": 160,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_awakened_astral_matter.png"
     },
     "sky_silver_ore": {
       "id": "sky_silver_ore",
@@ -703,6 +575,30 @@
       "icon": "/profiles/fantisfactory/icons/item_sun_gold_ore.png",
       "isRawResource": true
     },
+    "mainspring_drum": {
+      "id": "mainspring_drum",
+      "name": "Mainspring Drum",
+      "aliases": [
+        "Stator",
+        "Mainspring"
+      ],
+      "form": "solid",
+      "sinkPoints": 240,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_mainspring_drum.png"
+    },
+    "runic_limiter": {
+      "id": "runic_limiter",
+      "name": "Runic Limiter",
+      "aliases": [
+        "AI Limiter",
+        "Limiter"
+      ],
+      "form": "solid",
+      "sinkPoints": 920,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_runic_limiter.png"
+    },
     "ascendant_aetherium": {
       "id": "ascendant_aetherium",
       "name": "Ascendant Aetherium",
@@ -725,8 +621,7 @@
       "form": "gas",
       "sinkPoints": 100,
       "stackSize": 50000,
-      "icon": "/profiles/fantisfactory/icons/item_starlight_condensate.png",
-      "isRawResource": true
+      "icon": "/profiles/fantisfactory/icons/item_starlight_condensate.png"
     },
     "aetherium_mana_rod": {
       "id": "aetherium_mana_rod",
@@ -798,6 +693,18 @@
       "stackSize": 100,
       "icon": "/profiles/fantisfactory/icons/item_fungal_fabric.png"
     },
+    "bog_iron": {
+      "id": "bog_iron",
+      "name": "Bog Iron",
+      "aliases": [
+        "Iron Ore"
+      ],
+      "form": "solid",
+      "sinkPoints": 1,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_bog_iron.png",
+      "isRawResource": true
+    },
     "anthracite_coal": {
       "id": "anthracite_coal",
       "name": "Anthracite Coal",
@@ -808,6 +715,19 @@
       "sinkPoints": 3,
       "stackSize": 100,
       "icon": "/profiles/fantisfactory/icons/item_anthracite_coal.png",
+      "isRawResource": true
+    },
+    "timber_logs": {
+      "id": "timber_logs",
+      "name": "Timber Logs",
+      "aliases": [
+        "Wood",
+        "Logs"
+      ],
+      "form": "solid",
+      "sinkPoints": 30,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_timber_logs.png",
       "isRawResource": true
     },
     "arcane_containment_cube": {
@@ -855,6 +775,18 @@
       "sinkPoints": 28,
       "stackSize": 100,
       "icon": "/profiles/fantisfactory/icons/item_compacted_coal.png"
+    },
+    "swift_weave_conduit": {
+      "id": "swift_weave_conduit",
+      "name": "Swift-Weave Conduit",
+      "aliases": [
+        "High-Speed Connector",
+        "Conduit"
+      ],
+      "form": "solid",
+      "sinkPoints": 3776,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_swift_weave_conduit.png"
     },
     "astral_ash_cinder": {
       "id": "astral_ash_cinder",
@@ -927,8 +859,7 @@
       "form": "solid",
       "sinkPoints": 131,
       "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_sky_silver_ingot.png",
-      "isRawResource": true
+      "icon": "/profiles/fantisfactory/icons/item_sky_silver_ingot.png"
     },
     "astral_ingot": {
       "id": "astral_ingot",
@@ -1013,6 +944,17 @@
       "stackSize": 100,
       "icon": "/profiles/fantisfactory/icons/item_temporal_fragment.png"
     },
+    "reality_anchor": {
+      "id": "reality_anchor",
+      "name": "Reality Anchor",
+      "aliases": [
+        "Superposition Oscillator"
+      ],
+      "form": "solid",
+      "sinkPoints": 37292,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_reality_anchor.png"
+    },
     "astral_power_matrix": {
       "id": "astral_power_matrix",
       "name": "Astral Power Matrix",
@@ -1035,8 +977,7 @@
       "form": "solid",
       "sinkPoints": 0,
       "stackSize": 500,
-      "icon": "/profiles/fantisfactory/icons/item_purified_void_dust.png",
-      "isRawResource": true
+      "icon": "/profiles/fantisfactory/icons/item_purified_void_dust.png"
     },
     "spent_void_ash": {
       "id": "spent_void_ash",
@@ -1381,8 +1322,7 @@
       "form": "solid",
       "sinkPoints": 130,
       "stackSize": 100,
-      "icon": "/profiles/fantisfactory/icons/item_bottled_spring_water.png",
-      "isRawResource": true
+      "icon": "/profiles/fantisfactory/icons/item_bottled_spring_water.png"
     },
     "starfire_elixir": {
       "id": "starfire_elixir",
@@ -1516,6 +1456,18 @@
       "stackSize": 50,
       "icon": "/profiles/fantisfactory/icons/item_breath_ward_filter.png"
     },
+    "chrono_arcane_matrix": {
+      "id": "chrono_arcane_matrix",
+      "name": "Chrono-Arcane Matrix",
+      "aliases": [
+        "Neural-Quantum Processor",
+        "Chrono Matrix"
+      ],
+      "form": "solid",
+      "sinkPoints": 248034,
+      "stackSize": 100,
+      "icon": "/profiles/fantisfactory/icons/item_chrono_arcane_matrix.png"
+    },
     "cinder_swarm_orb": {
       "id": "cinder_swarm_orb",
       "name": "Cinder Swarm Orb",
@@ -1588,6 +1540,14 @@
       "stackSize": 100,
       "icon": "/profiles/fantisfactory/icons/item_smelted_copper_bar.png"
     },
+    "quartz_crystal": {
+      "id": "quartz_crystal",
+      "name": "Quartz Crystal",
+      "form": "solid",
+      "sinkPoints": 50,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_quartz_crystal.png"
+    },
     "crucible_steel_ingot": {
       "id": "crucible_steel_ingot",
       "name": "Crucible Steel Ingot",
@@ -1632,6 +1592,18 @@
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_mycelia.png",
       "isRawResource": true
+    },
+    "mulched_biomass": {
+      "id": "mulched_biomass",
+      "name": "Mulched Biomass",
+      "aliases": [
+        "Biomass",
+        "Mulch"
+      ],
+      "form": "solid",
+      "sinkPoints": 12,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_mulched_biomass.png"
     },
     "grand_grimoire_nexus": {
       "id": "grand_grimoire_nexus",
@@ -1681,6 +1653,14 @@
       "stackSize": 200,
       "icon": "/profiles/fantisfactory/icons/item_pressed_kindling.png"
     },
+    "silica": {
+      "id": "silica",
+      "name": "Silica",
+      "form": "solid",
+      "sinkPoints": 20,
+      "stackSize": 200,
+      "icon": "/profiles/fantisfactory/icons/item_silica.png"
+    },
     "raw_quartz": {
       "id": "raw_quartz",
       "name": "Raw Quartz",
@@ -1691,6 +1671,19 @@
       "sinkPoints": 15,
       "stackSize": 100,
       "icon": "/profiles/fantisfactory/icons/item_raw_quartz.png",
+      "isRawResource": true
+    },
+    "brushwood_herbs": {
+      "id": "brushwood_herbs",
+      "name": "Brushwood & Herbs",
+      "aliases": [
+        "Leaves",
+        "Brush"
+      ],
+      "form": "solid",
+      "sinkPoints": 3,
+      "stackSize": 500,
+      "icon": "/profiles/fantisfactory/icons/item_brushwood_herbs.png",
       "isRawResource": true
     },
     "pressurized_aether_vessel": {
@@ -1785,8 +1778,7 @@
       "form": "solid",
       "sinkPoints": 27,
       "stackSize": 500,
-      "icon": "/profiles/fantisfactory/icons/item_sky_silver_shards.png",
-      "isRawResource": true
+      "icon": "/profiles/fantisfactory/icons/item_sky_silver_shards.png"
     },
     "solar_nova_orb": {
       "id": "solar_nova_orb",
@@ -3336,7 +3328,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 2,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "alchemical_amber_resin",
@@ -3915,7 +3907,7 @@
       "machineId": "arcane_singularity_forge",
       "durationSec": 24,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "astral_fluctuator",
@@ -3957,7 +3949,7 @@
       "machineId": "clockwork_grand_assembler",
       "durationSec": 48,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "runed_sky_silver_casing",
@@ -4223,7 +4215,7 @@
       "machineId": "clockwork_grand_assembler",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "iron_bolt",
@@ -4362,7 +4354,7 @@
       "machineId": "alchemical_bottler",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "celestial_plasma",
@@ -4502,7 +4494,7 @@
       "machineId": "alchemical_bottler",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "starfire_elixir",
@@ -4558,7 +4550,7 @@
       "machineId": "alchemical_bottler",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "turbofuel_spirits",
@@ -4847,7 +4839,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 24,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "starfire_elixir",
@@ -4947,7 +4939,7 @@
       "machineId": "cobble_gear_mason",
       "durationSec": 24,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "fireball_orb",
@@ -5173,7 +5165,7 @@
       "machineId": "arcane_singularity_forge",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "chrono_shard",
@@ -6769,7 +6761,7 @@
       "machineId": "cobble_gear_mason",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "hammered_copper_sheet",
@@ -6797,7 +6789,7 @@
       "machineId": "clockwork_grand_assembler",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "runic_shot",
@@ -6829,7 +6821,7 @@
       "machineId": "pressurized_alchemical_calcinator",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "runic_shot",
@@ -6861,7 +6853,7 @@
       "machineId": "cobble_gear_mason",
       "durationSec": 24,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "runic_shot",
@@ -7207,7 +7199,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "blasting_powder",
@@ -7235,7 +7227,7 @@
       "machineId": "clockwork_grand_assembler",
       "durationSec": 120,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "fireball_orb",
@@ -7299,7 +7291,7 @@
       "machineId": "pressurized_alchemical_calcinator",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "turbofuel_spirits",
@@ -7731,7 +7723,7 @@
       "machineId": "clockwork_grand_assembler",
       "durationSec": 16,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 4,
       "inputs": [
         {
           "itemId": "sun_gold_wire",
@@ -7916,7 +7908,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 16,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "distilled_aether_spirits",
@@ -7972,7 +7964,7 @@
       "machineId": "alchemical_bottler",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "bottled_celestial_plasma",
@@ -8112,7 +8104,7 @@
       "machineId": "alchemical_bottler",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "bottled_starfire_elixir",
@@ -8649,7 +8641,7 @@
       "machineId": "pressurized_alchemical_calcinator",
       "durationSec": 8,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "distilled_aether_spirits",
@@ -9107,7 +9099,7 @@
       "machineId": "pressurized_alchemical_calcinator",
       "durationSec": 6,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "philosophical_mercury",
@@ -10061,7 +10053,7 @@
       "machineId": "pressurized_alchemical_calcinator",
       "durationSec": 2.4,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "distilled_aether_spirits",
@@ -10190,7 +10182,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 24,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "malachite",
@@ -10215,7 +10207,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 12,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "bog_iron",
@@ -10240,7 +10232,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 8,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "raw_quartz",
@@ -10292,7 +10284,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 5,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "sun_gold_ore",
@@ -10753,7 +10745,7 @@
       "machineId": "guild_shaping_mill",
       "durationSec": 8,
       "isAlternate": true,
-      "tier": 0,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "sky_silver_ingot",
@@ -10777,7 +10769,7 @@
       "machineId": "guild_shaping_mill",
       "durationSec": 8,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "sky_silver_ingot",
@@ -11010,7 +11002,7 @@
       "machineId": "pressurized_alchemical_calcinator",
       "durationSec": 6,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "dissolved_silica",
@@ -11093,7 +11085,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 6,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "smelted_copper_bar",
@@ -11803,7 +11795,7 @@
       "machineId": "distillation_alembic",
       "durationSec": 3,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "rough_fieldstone",

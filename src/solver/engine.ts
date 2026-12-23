@@ -45,7 +45,8 @@ const EPS = 1e-6;
 
 function fmtCoeff(n: number): string {
   if (!Number.isFinite(n) || Math.abs(n) < 1e-12) return '0';
-  const s = n.toFixed(8).replace(/\.?0+$/, '');
+  const digits = Math.abs(n) < 1e-4 ? 12 : 8;
+  const s = n.toFixed(digits).replace(/\.?0+$/, '');
   return s === '-0' ? '0' : s;
 }
 
@@ -70,13 +71,18 @@ function aggregateIngredients(
   return Array.from(map.entries(), ([itemId, amount]) => ({ itemId, amount }));
 }
 
+function getEffectiveMachineCount(node: Pick<MachineNode, 'machineCount'>): number {
+  const raw = node.machineCount ?? 1;
+  return Number.isFinite(raw) ? Math.max(0, raw) : 0;
+}
+
 function getMachineRate(
   amount: number,
   durationSec: number,
   node: MachineNode,
   outputMult = 1
 ): number {
-  const count = Math.max(0, node.machineCount || 1);
+  const count = getEffectiveMachineCount(node);
   const oc = clampOverclock(node.overclock || 1);
   return (amount / durationSec) * 60 * count * oc * outputMult;
 }
@@ -126,6 +132,23 @@ interface ComponentLpContext {
   forcedZeroEdges: Set<string>;
   /** Upper-bound flow caps applied during splitter fairness pass. */
   edgeUpperCaps: Map<string, number>;
+  /** Leaf node IDs belonging to any cyclic SCC in this component. */
+  cyclicNodeIds: Set<string>;
+  /** True when any cyclic SCC in this component contains an autoScale machine. */
+  hasAutoScaleCycle: boolean;
+}
+
+interface LpSolveOverride {
+  extraConstraints?: string[];
+  minimizeEdgeIds?: string[];
+}
+
+function isPriorityMergerPrimaryIn(pm: PriorityMergerNode, edge: FlatEdge): boolean {
+  return (
+    edge.priority === 'primary' ||
+    edge.targetHandle === 'in-priority' ||
+    (pm.priorityEdgeId !== undefined && pm.priorityEdgeId === edge.id)
+  );
 }
 
 function isMachineAutoScaled(
@@ -134,17 +157,23 @@ function isMachineAutoScaled(
   outEdges: FlatEdge[]
 ): boolean {
   if (!node.autoScale || !recipe) return false;
+  if (getEffectiveMachineCount(node) <= 0) return false;
   if (recipe.inputs.length > 0) return true;
   const outputItemIds = new Set(recipe.outputs.map((o) => o.itemId));
   return outEdges.some((e) => outputItemIds.has(e.itemId));
 }
 
-function solveComponentLp(highs: Highs, ctx: ComponentLpContext): ComponentSolveOutput {
+function solveComponentLpCore(
+  highs: Highs,
+  ctx: ComponentLpContext,
+  override?: LpSolveOverride
+): ComponentSolveOutput {
   const machineVar = new Map<string, string>();
   const edgeVar = new Map<string, string>();
   const objTerms: string[] = [];
   const constraints: string[] = [];
   const bounds: string[] = [];
+  let hasPositiveObjective = false;
 
   let uIdx = 0;
   let fIdx = 0;
@@ -173,36 +202,63 @@ function solveComponentLp(highs: Highs, ctx: ComponentLpContext): ComponentSolve
     if (node?.kind === 'machine') {
       const v = `u${uIdx++}`;
       machineVar.set(id, v);
-      const isForcedZero = ctx.forcedZeroMachines.has(id);
+      const effectiveCount = getEffectiveMachineCount(node);
+      const isForcedZero = ctx.forcedZeroMachines.has(id) || effectiveCount <= 0;
       if (isForcedZero) {
         bounds.push(` 0 <= ${v} <= 0`);
       } else {
         const recipe = ctx.profile.recipes[node.recipeId];
         const machine = recipe ? ctx.profile.machines[recipe.machineId] : undefined;
+        const outEdges = ctx.outEdgesByNode.get(id) ?? [];
         // Auto-scale machines can scale up to 1,000,000x when anchored by a downstream/upstream demand or supply limit
         // (supports megabases like 1,200 TPR/min); completely unanchored free-floating chains default to 1x nominal preview.
-        const allowUnconstrained = isMachineAutoScaled(
-          node,
-          recipe,
-          ctx.outEdgesByNode.get(id) ?? []
-        );
+        const allowUnconstrained = isMachineAutoScaled(node, recipe, outEdges);
         const upper = allowUnconstrained ? (hasComponentAnchor ? 1000000 : 1) : 1;
         bounds.push(` 0 <= ${v} <= ${upper}`);
 
-        // Zero-input extraction machines act as rate-proportional supply sources (+0.05 per item/min)
-        // so Priority Merger [PRI] (+0.50/item) always drains recycled/primary inputs ahead of [SEC] extractors.
+        const outputMult = recipe && machine ? getEffectiveOutputMult(node, machine) : 1;
+        const totalOutRate =
+          recipe && machine
+            ? recipe.outputs.reduce(
+                (acc, o) => acc + getMachineRate(o.amount, recipe.durationSec, node, outputMult),
+                0
+              )
+            : 0;
+        const totalInRate = recipe
+          ? recipe.inputs.reduce((acc, i) => acc + getMachineRate(i.amount, recipe.durationSec, node, 1), 0)
+          : 0;
+        const nominalRate = totalOutRate > 0 ? totalOutRate : totalInRate;
+
         const isZeroInputExtractor =
           Boolean(recipe && recipe.inputs.length === 0) && machine?.category === 'extraction';
-        let uWeight = allowUnconstrained ? 100 : 1000;
-        if (isZeroInputExtractor && recipe && machine) {
-          const outputMult = getEffectiveOutputMult(node, machine);
-          const totalOutRate = recipe.outputs.reduce(
-            (acc, o) => acc + getMachineRate(o.amount, recipe.durationSec, node, outputMult),
-            0
-          );
-          uWeight = Math.max(1, 0.05 * totalOutRate);
+        const isInCycle = ctx.cyclicNodeIds.has(id);
+        const isTerminalMachine = outEdges.length === 0;
+
+        let uWeight: number;
+        if (allowUnconstrained) {
+          if (isInCycle) {
+            // Tiny circulation penalty prevents neutral autoScale cycles (e.g. Packager <-> Unpackager)
+            // from spinning up to 1e6 while still letting real external sinks/consumers drive needed flow.
+            uWeight = -Math.max(1e-6, 1e-5 * nominalRate);
+          } else if (isTerminalMachine) {
+            // Unconnected terminal autoScale preview (e.g. free-floating 1x preview or source-anchored terminal)
+            uWeight = Math.max(10, 0.1 * nominalRate);
+          } else {
+            // Strictly smaller than Overflow Sink penalty (-0.02) so autoSupply -> autoScale -> Overflow Sink
+            // stays 0, while Normal Sink (+0.5) / Fixed Consumers (+0.1) easily pay for byproduct overflows.
+            uWeight = Math.max(0.01, 0.005 * nominalRate);
+          }
+        } else if (isZeroInputExtractor) {
+          // Rate-proportional extractor weight (+0.05/item > 0.02 overflow penalty)
+          uWeight = Math.max(1, 0.05 * nominalRate);
+        } else {
+          // Rate-proportional fixed machine weight (+0.10/item > 0.02 overflow penalty) keeps objective
+          // well-conditioned for float64 simplex even on 100k+/min megabase chains.
+          uWeight = Math.max(10, 0.1 * nominalRate);
         }
-        objTerms.push(`+ ${fmtCoeff(uWeight)} ${v}`);
+
+        if (uWeight > 0) hasPositiveObjective = true;
+        objTerms.push(`${uWeight >= 0 ? '+' : '-'} ${fmtCoeff(Math.abs(uWeight))} ${v}`);
       }
     }
   }
@@ -256,16 +312,32 @@ function solveComponentLp(highs: Highs, ctx: ComponentLpContext): ComponentSolve
       }
     }
 
-    // Objective weights for priority splitters, rate splitters, priority mergers, overflow sinks, and pure logistics flow
-    let weight = 0.01;
-    if (sourceNode?.kind === 'priority_splitter') {
+    // Additive source-port and target-port edge modifiers (no mutually exclusive else-if shadowing).
+    // Intermediate logistics hops carry 0 base weight so long chains into an Overflow Sink never turn positive.
+    // Priority Merger [PRI] carries 0 (not positive) so cyclic loops with autoScale machines cannot farm
+    // positive objective by spinning internally; [SEC] carries -0.001 and solveComponentLp enforces
+    // Priority Merger [PRI] > [SEC] lexicographically against upstream machines.
+    const targetIsOverflowSink =
+      targetNode?.kind === 'sink' && Boolean((targetNode as SinkNode).isOverflowSink);
+    const isInternalAutoScaleCycleEdge =
+      ctx.cyclicNodeIds.has(edge.source) &&
+      ctx.cyclicNodeIds.has(edge.target) &&
+      ctx.hasAutoScaleCycle;
+
+    let sourceMod = 0;
+    if (!targetIsOverflowSink && !isInternalAutoScaleCycleEdge && sourceNode?.kind === 'priority_splitter') {
       const ps = sourceNode as PrioritySplitterNode;
       const isPrimaryOut =
         edge.priority === 'primary' ||
         edge.sourceHandle === 'out-priority' ||
         (ps.priorityEdgeId !== undefined && ps.priorityEdgeId === edge.id);
-      weight = isPrimaryOut ? 0.5 : 0.02;
-    } else if (profileSupportsRateSplitter(ctx.profile) && sourceNode?.kind === 'rate_splitter') {
+      sourceMod = isPrimaryOut ? 0.2 : 0;
+    } else if (
+      !targetIsOverflowSink &&
+      !isInternalAutoScaleCycleEdge &&
+      profileSupportsRateSplitter(ctx.profile) &&
+      sourceNode?.kind === 'rate_splitter'
+    ) {
       const rs = sourceNode as RateSplitterNode;
       const portIdx =
         edge.sourceHandle === 'out-0'
@@ -280,20 +352,25 @@ function solveComponentLp(highs: Highs, ctx: ComponentLpContext): ComponentSolve
                 );
       const hasLimit = rs.outputLimits?.[portIdx] !== null && rs.outputLimits?.[portIdx] !== undefined;
       // Rate-capped outputs are filled up to their exact set rate before unlimited overflow ports
-      weight = hasLimit ? 0.4 : 0.02;
-    } else if (targetNode?.kind === 'priority_merger') {
-      const pm = targetNode as PriorityMergerNode;
-      const isPrimaryIn =
-        edge.priority === 'primary' ||
-        edge.targetHandle === 'in-priority' ||
-        (pm.priorityEdgeId !== undefined && pm.priorityEdgeId === edge.id);
-      // Keep SEC strictly positive (+0.002) so passive Source -> PriorityMerger[SEC] -> Sink paths still flow!
-      weight = isPrimaryIn ? 0.5 : 0.002;
-    } else if (targetNode?.kind === 'sink' && (targetNode as SinkNode).isOverflowSink) {
-      weight = -0.05;
+      sourceMod = hasLimit ? 0.15 : 0;
     }
 
-    objTerms.push(`${weight >= 0 ? '+' : '-'} ${fmtCoeff(Math.abs(weight))} ${v}`);
+    let targetMod = 0;
+    if (targetNode?.kind === 'priority_merger') {
+      const pm = targetNode as PriorityMergerNode;
+      const isPrimaryIn = isPriorityMergerPrimaryIn(pm, edge);
+      // [PRI] = 0, [SEC] = -0.001 so [PRI] beats [SEC] without rewarding internal loop spinning,
+      // while passive Source -> PM[SEC] -> Normal Sink (+0.5) still flows cleanly (+0.499 > 0).
+      targetMod = isPrimaryIn ? 0 : -0.001;
+    } else if (targetNode?.kind === 'sink') {
+      targetMod = targetIsOverflowSink ? -0.02 : 0.5;
+    }
+
+    const weight = sourceMod + targetMod;
+    if (Math.abs(weight) > 1e-12) {
+      if (weight > 0) hasPositiveObjective = true;
+      objTerms.push(`${weight >= 0 ? '+' : '-'} ${fmtCoeff(Math.abs(weight))} ${v}`);
+    }
   }
 
   if (uIdx === 0 && fIdx === 0) {
@@ -444,24 +521,58 @@ function solveComponentLp(highs: Highs, ctx: ComponentLpContext): ComponentSolve
     }
   }
 
-  const objLine = objTerms.length > 0 ? objTerms.join(' ') : '0 u0';
+  if (override?.extraConstraints) {
+    for (const rawC of override.extraConstraints) {
+      // Substitute edge IDs wrapped in `@edgeId@` with their LP variable names
+      const resolved = rawC.replace(/@([^@]+)@/g, (_, eid: string) => edgeVar.get(eid) ?? '0');
+      constraints.push(` c${cIdx++}: ${resolved}`);
+    }
+  }
+
+  const isMinimizeMode = Boolean(override?.minimizeEdgeIds && override.minimizeEdgeIds.length > 0);
+  const firstVar = machineVar.values().next().value ?? edgeVar.values().next().value ?? 'u0';
+  let objLine: string;
+  if (isMinimizeMode) {
+    const minTerms = override!.minimizeEdgeIds!
+      .map((eid) => edgeVar.get(eid))
+      .filter((v): v is string => Boolean(v))
+      .map((v) => `+ 1 ${v}`);
+    objLine = minTerms.length > 0 ? minTerms.join(' ') : `0 ${firstVar}`;
+  } else {
+    objLine = objTerms.length > 0 ? objTerms.join(' ') : `0 ${firstVar}`;
+  }
+
   const lpLines = [
-    'Maximize',
+    isMinimizeMode ? 'Minimize' : 'Maximize',
     ` obj: ${objLine}`,
     'Subject To',
-    ...(constraints.length > 0 ? constraints : [' c_dummy: 0 u0 <= 1']),
+    ...(constraints.length > 0 ? constraints : [` c_dummy: 0 ${firstVar} <= 1`]),
     'Bounds',
     ...bounds,
     'End',
   ];
 
-  // Ensure dummy constraint only references an existing variable if constraints is empty
-  if (constraints.length === 0) {
-    const firstVar = machineVar.values().next().value ?? edgeVar.values().next().value;
-    lpLines[3] = ` c_dummy: 0 ${firstVar} <= 1`;
+  // Guard presolve performance vs HiGHS WASM presolve precision bugs:
+  // - For components <= 600 vars (vast majority of factories), direct simplex (`presolve: 'off'`)
+  //   runs in < 10 ms and avoids presolve false-Infeasible / Obj=0 collapses on near-equal (~1e-7) rates.
+  // - For very large components (> 600 vars), try presolve first and fall back to `presolve: 'off'`
+  //   whenever Status !== 'Optimal' or a positive-objective maximize LP collapses to Obj <= EPS.
+  const totalVars = uIdx + fIdx;
+  const lpText = lpLines.join('\n');
+  let solution =
+    totalVars <= 600 ? highs.solve(lpText, { presolve: 'off' }) : highs.solve(lpText);
+  if (
+    totalVars > 600 &&
+    (solution.Status !== 'Optimal' ||
+      (!isMinimizeMode &&
+        hasPositiveObjective &&
+        (!Number.isFinite(solution.ObjectiveValue) || solution.ObjectiveValue <= EPS)))
+  ) {
+    const retry = highs.solve(lpText, { presolve: 'off' });
+    if (retry.Status === 'Optimal') {
+      solution = retry;
+    }
   }
-
-  const solution = highs.solve(lpLines.join('\n'));
   const machineUtil = new Map<string, number>();
   const edgeFlow = new Map<string, number>();
 
@@ -483,6 +594,162 @@ function solveComponentLp(highs: Highs, ctx: ComponentLpContext): ComponentSolve
     edgeFlow,
     lpStatus: solution.Status ?? 'Unknown',
   };
+}
+
+/**
+ * Solves a component LP and lexicographically enforces Priority Merger semantics:
+ * an upstream fixed machine on `[SEC]` can never outbid a `[PRI]` input (even when `[PRI]`
+ * has an overflow escape) by first preserving Priority Merger throughput, minimizing `[SEC]`
+ * flow, and then re-maximizing all remaining factory production under the exact `[SEC]` cap.
+ */
+function solveComponentLp(highs: Highs, ctx: ComponentLpContext): ComponentSolveOutput {
+  let sol = solveComponentLpCore(highs, ctx);
+  if (sol.lpStatus !== 'Optimal') return sol;
+
+  const pmInfos = ctx.nodeIds
+    .map((id) => ctx.leafNodes.get(id))
+    .filter((n): n is PriorityMergerNode => n?.kind === 'priority_merger')
+    .map((pm) => {
+      const ins = (ctx.inEdgesByNode.get(pm.id) ?? []).filter((e) => !ctx.forcedZeroEdges.has(e.id));
+      const outs = (ctx.outEdgesByNode.get(pm.id) ?? []).filter((e) => !ctx.forcedZeroEdges.has(e.id));
+      const priIns = ins.filter((e) => isPriorityMergerPrimaryIn(pm, e));
+      const secIns = ins.filter((e) => !isPriorityMergerPrimaryIn(pm, e));
+      return { pm, priIns, secIns, outs };
+    })
+    .filter((info) => info.priIns.length > 0 && info.secIns.length > 0 && info.outs.length > 0);
+
+  if (pmInfos.length === 0) return sol;
+
+  // Determine if any Priority Merger feeds another Priority Merger's [SEC] input so we
+  // resolve downstream mergers before upstream mergers (at most 2 passes for nested chains).
+  const secUpstreamOf = new Map<string, Set<string>>();
+  for (const info of pmInfos) {
+    const reached = new Set<string>();
+    const queue = info.secIns.map((e) => e.source);
+    const visited = new Set<string>(queue);
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      reached.add(cur);
+      for (const ie of ctx.inEdgesByNode.get(cur) ?? []) {
+        if (!ctx.forcedZeroEdges.has(ie.id) && !visited.has(ie.source)) {
+          visited.add(ie.source);
+          queue.push(ie.source);
+        }
+      }
+    }
+    secUpstreamOf.set(info.pm.id, reached);
+  }
+
+  const remaining = new Map(pmInfos.map((info) => [info.pm.id, info]));
+  const lockedSecConstraints: string[] = [];
+
+  for (let pass = 0; pass < pmInfos.length && remaining.size > 0; pass++) {
+    // Pick mergers that are NOT upstream of any still-remaining merger's [SEC] port
+    const batch = Array.from(remaining.values()).filter((cand) => {
+      for (const other of remaining.values()) {
+        if (other.pm.id === cand.pm.id) continue;
+        if (secUpstreamOf.get(other.pm.id)?.has(cand.pm.id)) return false;
+      }
+      return true;
+    });
+    const toProcess = batch.length > 0 ? batch : Array.from(remaining.values());
+
+    for (const info of toProcess) remaining.delete(info.pm.id);
+
+    // Only invoke the lexicographic pass when at least one merger in this batch actually draws [SEC] flow
+    const activeBatch = toProcess.filter((info) =>
+      info.secIns.some((e) => (sol.edgeFlow.get(e.id) ?? 0) > EPS)
+    );
+    if (activeBatch.length === 0) continue;
+
+    const relTol = (v: number) => Math.min(1e-5, Math.max(1e-10, Math.abs(v) * 1e-6));
+    const floorConstraints: string[] = [...lockedSecConstraints];
+    const minimizeEdgeIds: string[] = [];
+    const batchSecOnlyNodes = new Set<string>();
+    for (const info of activeBatch) {
+      const outFlow = info.outs.reduce((acc, e) => acc + (sol.edgeFlow.get(e.id) ?? 0), 0);
+      if (outFlow > EPS) {
+        const outSumExpr = info.outs.map((e) => `@${e.id}@`).join(' + ');
+        floorConstraints.push(`${outSumExpr} >= ${fmtCoeff(Math.max(0, outFlow - relTol(outFlow)))}`);
+      }
+      for (const e of info.secIns) {
+        minimizeEdgeIds.push(e.id);
+      }
+      for (const nid of secUpstreamOf.get(info.pm.id) ?? []) {
+        if (!ctx.cyclicNodeIds.has(nid)) {
+          batchSecOnlyNodes.add(nid);
+        }
+      }
+    }
+
+    // Preserve non-[SEC]-side Normal Sinks and upstream Priority Splitter [PRI] deliveries so
+    // minimizing [SEC] flow can neither steal items from an upstream Priority Splitter [PRI] port
+    // nor starve an external Sink to spin a neutral cycle internally.
+    for (const nid of ctx.nodeIds) {
+      const n = ctx.leafNodes.get(nid);
+      if (!n) continue;
+      if (n.kind === 'sink' && !n.isOverflowSink) {
+        const validIns = (ctx.inEdgesByNode.get(nid) ?? []).filter(
+          (e) => !ctx.forcedZeroEdges.has(e.id)
+        );
+        if (validIns.length === 0) continue;
+        // Do not lock side-output sinks fed solely by throttled [SEC] upstream machines (e.g. Empty Canisters from Unpackage Water)
+        if (validIns.every((e) => batchSecOnlyNodes.has(e.source))) continue;
+        const sinkFlow = validIns.reduce((acc, e) => acc + (sol.edgeFlow.get(e.id) ?? 0), 0);
+        if (sinkFlow > EPS) {
+          const sumExpr = validIns.map((e) => `@${e.id}@`).join(' + ');
+          floorConstraints.push(`${sumExpr} >= ${fmtCoeff(Math.max(0, sinkFlow - relTol(sinkFlow)))}`);
+        }
+      } else if (n.kind === 'priority_splitter' && !batchSecOnlyNodes.has(nid)) {
+        const ps = n as PrioritySplitterNode;
+        for (const e of ctx.outEdgesByNode.get(nid) ?? []) {
+          if (ctx.forcedZeroEdges.has(e.id)) continue;
+          const isPrimaryOut =
+            e.priority === 'primary' ||
+            e.sourceHandle === 'out-priority' ||
+            (ps.priorityEdgeId !== undefined && ps.priorityEdgeId === e.id);
+          if (!isPrimaryOut) continue;
+          const tgt = ctx.leafNodes.get(e.target);
+          if (tgt?.kind === 'sink' && tgt.isOverflowSink) continue;
+          const priFlow = sol.edgeFlow.get(e.id) ?? 0;
+          if (priFlow > EPS) {
+            floorConstraints.push(`@${e.id}@ >= ${fmtCoeff(Math.max(0, priFlow - relTol(priFlow)))}`);
+          }
+        }
+      }
+    }
+
+    const minSol = solveComponentLpCore(highs, ctx, {
+      extraConstraints: floorConstraints,
+      minimizeEdgeIds,
+    });
+    if (minSol.lpStatus !== 'Optimal') continue;
+
+    let anySecReduced = false;
+    for (const info of activeBatch) {
+      const prevSec = info.secIns.reduce((acc, e) => acc + (sol.edgeFlow.get(e.id) ?? 0), 0);
+      const minSec = info.secIns.reduce((acc, e) => acc + (minSol.edgeFlow.get(e.id) ?? 0), 0);
+      const reduceThreshold = Math.min(1e-4, Math.max(1e-9, prevSec * 1e-4));
+      if (minSec < prevSec - reduceThreshold) {
+        anySecReduced = true;
+      }
+      const secSumExpr = info.secIns.map((e) => `@${e.id}@`).join(' + ');
+      lockedSecConstraints.push(
+        `${secSumExpr} <= ${fmtCoeff(minSec + relTol(Math.max(minSec, prevSec)))}`
+      );
+    }
+
+    if (anySecReduced) {
+      const reSolved = solveComponentLpCore(highs, ctx, {
+        extraConstraints: lockedSecConstraints,
+      });
+      if (reSolved.lpStatus === 'Optimal') {
+        sol = reSolved;
+      }
+    }
+  }
+
+  return sol;
 }
 
 /**
@@ -828,9 +1095,9 @@ function runSplitterFairnessPass(
   }
 
   // Never accept a fairness clamp that reduces total feasible root-splitter throughput (e.g. reconvergent diamond).
-  // Compare total flow entering root active splitters rather than sum(u_i) or all splitters, since fair splitting
-  // across asymmetric machines / mixed branches / cascaded splitters preserves 100% of root supply throughput.
-  if (totalRootSplitterFlow(current) < initialRootSplitterFlow - 1e-3) {
+  // Use proportional tolerance for micro-scale flows (< 1e-3) so tiny factories aren't degraded by fairness clamping.
+  const throughputDropTol = Math.min(1e-3, Math.max(1e-9, initialRootSplitterFlow * 1e-4));
+  if (totalRootSplitterFlow(current) < initialRootSplitterFlow - throughputDropTol) {
     return initial;
   }
 
@@ -865,9 +1132,12 @@ function computeNodePower(
     };
   }
 
-  const count = Math.max(0, node.machineCount || 1);
+  const count = getEffectiveMachineCount(node);
   const oc = clampOverclock(node.overclock || 1);
   const { inserted, outputMult, powerMult } = getSloopMultipliers(node, machine);
+  // Count physical Somersloops on active machines only (whole physical machines, never ghost/fractional sloops)
+  const activeSloopBuildCount =
+    count > EPS && utilization > EPS ? Math.max(1, Math.ceil(count - 1e-6)) : 0;
 
   // Power generators scale linearly with overclock in Satisfactory 1.0+
   const genPerMachine = recipe.powerGeneratedMW ?? machine.powerGeneratedMW ?? 0;
@@ -897,7 +1167,7 @@ function computeNodePower(
       generated: 0,
       sloopOut: outputMult,
       sloopPow: powerMult,
-      sloopInserted: inserted * count,
+      sloopInserted: inserted * activeSloopBuildCount,
     };
   }
 
@@ -908,7 +1178,7 @@ function computeNodePower(
     generated: 0,
     sloopOut: outputMult,
     sloopPow: powerMult,
-    sloopInserted: inserted * count,
+    sloopInserted: inserted * activeSloopBuildCount,
   };
 }
 
@@ -930,15 +1200,14 @@ export async function solveFactoryGraph(
   const highs = await getHighsInstance();
   const maxFairnessIterations = options.maxFairnessIterations ?? 16;
 
-  // 1. Flatten nested Sub-Graphs
+  // 1. Flatten nested Sub-Graphs and always normalize machines (syncing purityCounts -> machineCount
+  // even when options.constraints is omitted)
   const flat = flattenFactoryGraph(graph);
   const constraints = options.constraints;
-  if (constraints) {
-    for (const [id, leaf] of flat.leafNodes.entries()) {
-      if (leaf.kind !== 'machine') continue;
-      const next = normalizeMachineNode(leaf, constraints);
-      if (next !== leaf) flat.leafNodes.set(id, next);
-    }
+  for (const [id, leaf] of flat.leafNodes.entries()) {
+    if (leaf.kind !== 'machine') continue;
+    const next = normalizeMachineNode(leaf, constraints);
+    if (next !== leaf) flat.leafNodes.set(id, next);
   }
   const allLeafIds = Array.from(flat.leafNodes.keys());
 
@@ -965,6 +1234,67 @@ export async function solveFactoryGraph(
   // 3 & 4. Solve each weakly connected sub-factory in isolation
   for (const comp of weakComps) {
     const compEdges = comp.edgeIndices.map((idx) => flat.edges[idx]);
+    const compNodeSet = new Set(comp.nodeIds);
+    const compCyclicSccs = sccs.filter(
+      (s) => s.isCyclic && s.nodeIds.length > 0 && compNodeSet.has(s.nodeIds[0])
+    );
+    const cyclicNodeIds = new Set<string>();
+    const unanchoredCycleMachines = new Set<string>();
+    const unanchoredCycleEdges = new Set<string>();
+
+    // Pre-pass: zero out unanchored closed cycles with no external sink/power output OR no
+    // external supply (e.g. isolated or sink-only Packager <-> Unpackager loops that have zero
+    // external input or do zero external work).
+    for (const scc of compCyclicSccs) {
+      const sccSet = new Set(scc.nodeIds);
+      for (const nid of scc.nodeIds) cyclicNodeIds.add(nid);
+
+      const hasExternalSupply =
+        compEdges.some((e) => !sccSet.has(e.source) && sccSet.has(e.target)) ||
+        scc.nodeIds.some((nid) => {
+          const n = flat.leafNodes.get(nid);
+          if (n?.kind !== 'machine' || getEffectiveMachineCount(n) <= 0) return false;
+          const rec = profile.recipes[n.recipeId];
+          return Boolean(rec && rec.inputs.length === 0);
+        });
+
+      const hasExternalSink =
+        compEdges.some((e) => sccSet.has(e.source) && !sccSet.has(e.target)) ||
+        scc.nodeIds.some((nid) => {
+          const n = flat.leafNodes.get(nid);
+          if (n?.kind !== 'machine') return false;
+          const rec = profile.recipes[n.recipeId];
+          const mach = rec ? profile.machines[rec.machineId] : undefined;
+          const genMW = rec?.powerGeneratedMW ?? mach?.powerGeneratedMW ?? 0;
+          return genMW > 0 || (outEdgesByNode.get(nid)?.length ?? 0) === 0;
+        });
+
+      if (!hasExternalSink || !hasExternalSupply) {
+        for (const nid of scc.nodeIds) {
+          if (flat.leafNodes.get(nid)?.kind === 'machine') {
+            unanchoredCycleMachines.add(nid);
+          }
+        }
+        for (const ce of compEdges) {
+          if (sccSet.has(ce.source) && sccSet.has(ce.target)) {
+            unanchoredCycleEdges.add(ce.id);
+          }
+        }
+      }
+    }
+
+    let hasAutoScaleCycle = false;
+    for (const nid of cyclicNodeIds) {
+      const n = flat.leafNodes.get(nid);
+      if (n?.kind === 'machine') {
+        const rec = profile.recipes[n.recipeId];
+        if (isMachineAutoScaled(n, rec, outEdgesByNode.get(nid) ?? [])) {
+          hasAutoScaleCycle = true;
+          break;
+        }
+      }
+    }
+
     const baseCtx: ComponentLpContext = {
       nodeIds: comp.nodeIds,
       edges: compEdges,
@@ -972,9 +1302,11 @@ export async function solveFactoryGraph(
       profile,
       inEdgesByNode,
       outEdgesByNode,
-      forcedZeroMachines: new Set(),
-      forcedZeroEdges: new Set(),
+      forcedZeroMachines: unanchoredCycleMachines,
+      forcedZeroEdges: unanchoredCycleEdges,
       edgeUpperCaps: new Map(),
+      cyclicNodeIds,
+      hasAutoScaleCycle,
     };
 
     // Pass A: Ideal unconstrained LP solve
@@ -984,13 +1316,8 @@ export async function solveFactoryGraph(
     }
 
     // Check cyclic SCCs in this component for non-priority merger loopback deadlocks
-    const compNodeSet = new Set(comp.nodeIds);
-    const compCyclicSccs = sccs.filter(
-      (s) => s.isCyclic && s.nodeIds.length > 0 && compNodeSet.has(s.nodeIds[0])
-    );
-
-    const forcedZeroMachines = new Set<string>();
-    const forcedZeroEdges = new Set<string>();
+    const forcedZeroMachines = new Set<string>(unanchoredCycleMachines);
+    const forcedZeroEdges = new Set<string>(unanchoredCycleEdges);
 
     for (const scc of compCyclicSccs) {
       const sccSet = new Set(scc.nodeIds);
@@ -1065,7 +1392,10 @@ export async function solveFactoryGraph(
     }
 
     // Re-solve with deadlocked SCCs choked to 0
-    if (forcedZeroMachines.size > 0 || forcedZeroEdges.size > 0) {
+    if (
+      forcedZeroMachines.size > unanchoredCycleMachines.size ||
+      forcedZeroEdges.size > unanchoredCycleEdges.size
+    ) {
       sol = solveComponentLp(highs, {
         ...baseCtx,
         forcedZeroMachines,
@@ -1105,7 +1435,7 @@ export async function solveFactoryGraph(
     const util = globalMachineUtil.get(id) ?? 0;
     const recipe = profile.recipes[node.recipeId];
     const machine = recipe ? profile.machines[recipe.machineId] : undefined;
-    if (!recipe || !machine || util >= 1 - 1e-4) continue;
+    if (!recipe || !machine || util >= 1 - 1e-4 || getEffectiveMachineCount(node) <= 0) continue;
 
     const sccId = nodeToScc.get(id);
     if (sccId !== undefined && deadlocksByScc.has(sccId)) continue;
@@ -1349,9 +1679,10 @@ export async function solveFactoryGraph(
 
       // For autoScale machines, effective machineCount scales dynamically by rawUtil and utilization displays as 100% (or 0% if idle)
       const isAutoScaled = isMachineAutoScaled(node, recipe, outEdges);
+      const baseCount = getEffectiveMachineCount(node);
       const effectiveNode: MachineNode = isAutoScaled
-        ? { ...node, machineCount: Math.max(0, (node.machineCount || 1) * rawUtil) }
-        : node;
+        ? { ...node, machineCount: Math.max(0, baseCount * rawUtil) }
+        : { ...node, machineCount: baseCount };
       const util = isAutoScaled ? (rawUtil > EPS ? 1.0 : 0) : rawUtil;
       const computedMachineCount = isAutoScaled
         ? Math.round(effectiveNode.machineCount * 10000) / 10000
@@ -1364,7 +1695,8 @@ export async function solveFactoryGraph(
       consumedMaxMW += pwr.consumed.max;
       generatedMW += pwr.generated;
       if (recipe?.powerBoostPercent && util > EPS) {
-        powerBoostPercent += recipe.powerBoostPercent * (effectiveNode.machineCount || 1) * util;
+        powerBoostPercent +=
+          recipe.powerBoostPercent * getEffectiveMachineCount(effectiveNode) * util;
       }
       if (machine?.category === 'boiler') {
         boilerGeneratedMW += pwr.generated;
@@ -1373,7 +1705,7 @@ export async function solveFactoryGraph(
 
       // Machine summary, Power Shards, and BOM accumulation
       if (machine) {
-        const exactCount = Math.max(0, effectiveNode.machineCount);
+        const exactCount = getEffectiveMachineCount(effectiveNode);
         const buildQty = exactCount > EPS ? Math.max(1, Math.ceil(exactCount - 1e-6)) : 0;
         const prev = machineTotals.get(machine.id) ?? { exactCount: 0, buildCount: 0 };
         machineTotals.set(machine.id, {
@@ -1426,6 +1758,8 @@ export async function solveFactoryGraph(
       let status: SolvedNodeState['status'] = 'ok';
       if (sccId !== undefined && deadlocksByScc.has(sccId)) {
         status = 'deadlocked';
+      } else if (!isAutoScaled && baseCount <= 0) {
+        status = 'idle';
       } else if (!isAutoScaled && util < 1 - 1e-4) {
         const diag = machineDiagnosis.get(id);
         if (diag && diag.backedUpItems.size > 0) status = 'backed_up';
@@ -1440,7 +1774,7 @@ export async function solveFactoryGraph(
         nodeId: id,
         utilization: util,
         utilizationRational: snapRational(util),
-        effectiveSpeed: (effectiveNode.machineCount || 0) * (effectiveNode.overclock || 1) * util,
+        effectiveSpeed: getEffectiveMachineCount(effectiveNode) * (effectiveNode.overclock || 1) * util,
         ...(computedMachineCount !== undefined ? { computedMachineCount } : {}),
         somersloopOutputMultiplier: pwr.sloopOut,
         somersloopPowerMultiplier: pwr.sloopPow,

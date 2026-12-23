@@ -28,7 +28,7 @@
       { "id": "pipe_mk2", "name": "Pipeline Mk.2", "ratePerMin": 600 }
     ]
   },
-  "rawResources": ["Crude Oil", "Non-Fissile Uranium", "Quartz Crystal"],
+  "rawResources": [],
   "machines": {
     "Smelter": { "category": "production", "powerMW": 4, "somersloopSlots": 0, "footprint": { "widthM": 6, "lengthM": 9, "heightM": 9 } },
     "Constructor": { "category": "production", "powerMW": 4, "somersloopSlots": 1, "footprint": { "widthM": 8, "lengthM": 10, "heightM": 8 } },

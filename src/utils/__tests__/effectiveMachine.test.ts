@@ -113,4 +113,35 @@ describe('resolveEffectiveMachine (single source of truth for clock / sloop / pu
     expect(changed.overclock).toBe(1);
     expect(changed.somersloops).toBe(0);
   });
+
+  it('H2: aggregates duplicate itemId entries in recipe inputs and outputs instead of stopping at .find()', () => {
+    const dupProfile: ModProfile = {
+      ...vanilla,
+      recipes: {
+        ...vanilla.recipes,
+        dup_test_recipe: {
+          id: 'dup_test_recipe',
+          name: 'Duplicate IO Test',
+          machineId: 'constructor',
+          durationSec: 6,
+          isAlternate: false,
+          tier: 0,
+          inputs: [
+            { itemId: 'iron_ingot', amount: 1 },
+            { itemId: 'iron_ingot', amount: 2 },
+          ],
+          outputs: [
+            { itemId: 'iron_plate', amount: 15 },
+            { itemId: 'iron_plate', amount: 15 },
+          ],
+        },
+      },
+    };
+    const eff = resolveEffectiveMachine(
+      { recipeId: 'dup_test_recipe', machineCount: 1, overclock: 1, somersloops: 0 },
+      dupProfile
+    )!;
+    expect(effectiveInputRate(eff, 'iron_ingot')).toBeCloseTo(30, 6);
+    expect(effectiveOutputRate(eff, 'iron_plate')).toBeCloseTo(300, 6);
+  });
 });

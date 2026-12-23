@@ -60,10 +60,7 @@
       }
     ]
   },
-  "rawResources": [
-    "Non-Fissile Uranium",
-    "Quartz Crystal"
-  ],
+  "rawResources": [],
   "machines": {
     "Smelter": {
       "category": "production",

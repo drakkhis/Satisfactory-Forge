@@ -15,6 +15,38 @@
     "fontDisplay": "'Inter', system-ui, sans-serif"
   },
   "items": {
+    "wire": {
+      "id": "wire",
+      "name": "Wire",
+      "form": "solid",
+      "sinkPoints": 6,
+      "stackSize": 500,
+      "icon": "/profiles/sf_plus/icons/item_wire.png"
+    },
+    "iron_plate": {
+      "id": "iron_plate",
+      "name": "Iron Plate",
+      "form": "solid",
+      "sinkPoints": 6,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_iron_plate.png"
+    },
+    "cable": {
+      "id": "cable",
+      "name": "Cable",
+      "form": "solid",
+      "sinkPoints": 24,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_cable.png"
+    },
+    "iron_rod": {
+      "id": "iron_rod",
+      "name": "Iron Rod",
+      "form": "solid",
+      "sinkPoints": 4,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_iron_rod.png"
+    },
     "screws": {
       "id": "screws",
       "name": "Screws",
@@ -22,6 +54,70 @@
       "sinkPoints": 2,
       "stackSize": 500,
       "icon": "/profiles/sf_plus/icons/item_screws.png"
+    },
+    "rotor": {
+      "id": "rotor",
+      "name": "Rotor",
+      "form": "solid",
+      "sinkPoints": 140,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_rotor.png"
+    },
+    "reinforced_iron_plate": {
+      "id": "reinforced_iron_plate",
+      "name": "Reinforced Iron Plate",
+      "form": "solid",
+      "sinkPoints": 120,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_reinforced_iron_plate.png"
+    },
+    "concrete": {
+      "id": "concrete",
+      "name": "Concrete",
+      "form": "solid",
+      "sinkPoints": 12,
+      "stackSize": 500,
+      "icon": "/profiles/sf_plus/icons/item_concrete.png"
+    },
+    "motor": {
+      "id": "motor",
+      "name": "Motor",
+      "form": "solid",
+      "sinkPoints": 1520,
+      "stackSize": 50,
+      "icon": "/profiles/sf_plus/icons/item_motor.png"
+    },
+    "encased_industrial_beam": {
+      "id": "encased_industrial_beam",
+      "name": "Encased Industrial Beam",
+      "form": "solid",
+      "sinkPoints": 528,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_encased_industrial_beam.png"
+    },
+    "steel_pipe": {
+      "id": "steel_pipe",
+      "name": "Steel Pipe",
+      "form": "solid",
+      "sinkPoints": 24,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_steel_pipe.png"
+    },
+    "brass_plates": {
+      "id": "brass_plates",
+      "name": "Brass Plates",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_brass_plates.png"
+    },
+    "steel_bolt": {
+      "id": "steel_bolt",
+      "name": "Steel Bolt",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_steel_bolt.png"
     },
     "modular_frame": {
       "id": "modular_frame",
@@ -47,77 +143,13 @@
       "stackSize": 200,
       "icon": "/profiles/sf_plus/icons/item_rubber.png"
     },
-    "rotor": {
-      "id": "rotor",
-      "name": "Rotor",
+    "heavy_modular_frame": {
+      "id": "heavy_modular_frame",
+      "name": "Heavy Modular Frame",
       "form": "solid",
-      "sinkPoints": 140,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_rotor.png"
-    },
-    "tin_plate": {
-      "id": "tin_plate",
-      "name": "Tin Plate",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_tin_plate.png"
-    },
-    "brass_pipes": {
-      "id": "brass_pipes",
-      "name": "Brass Pipes",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_brass_pipes.png"
-    },
-    "cable": {
-      "id": "cable",
-      "name": "Cable",
-      "form": "solid",
-      "sinkPoints": 24,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_cable.png"
-    },
-    "bronze_pipes": {
-      "id": "bronze_pipes",
-      "name": "Bronze Pipes",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_bronze_pipes.png"
-    },
-    "copper_sheet": {
-      "id": "copper_sheet",
-      "name": "Copper Sheet",
-      "form": "solid",
-      "sinkPoints": 24,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_copper_sheet.png"
-    },
-    "somersloop": {
-      "id": "somersloop",
-      "name": "Somersloop",
-      "form": "solid",
-      "sinkPoints": 0,
+      "sinkPoints": 10800,
       "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_somersloop.png"
-    },
-    "sam_fluctuator": {
-      "id": "sam_fluctuator",
-      "name": "SAM Fluctuator",
-      "form": "solid",
-      "sinkPoints": 1968,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_sam_fluctuator.png"
-    },
-    "motor": {
-      "id": "motor",
-      "name": "Motor",
-      "form": "solid",
-      "sinkPoints": 1520,
-      "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_motor.png"
+      "icon": "/profiles/sf_plus/icons/item_heavy_modular_frame.png"
     },
     "computer": {
       "id": "computer",
@@ -127,94 +159,6 @@
       "stackSize": 50,
       "icon": "/profiles/sf_plus/icons/item_computer.png"
     },
-    "caterium_heatsink": {
-      "id": "caterium_heatsink",
-      "name": "Caterium Heatsink",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_caterium_heatsink.png"
-    },
-    "silica": {
-      "id": "silica",
-      "name": "Silica",
-      "form": "solid",
-      "sinkPoints": 20,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_silica.png"
-    },
-    "steel_beam": {
-      "id": "steel_beam",
-      "name": "Steel Beam",
-      "form": "solid",
-      "sinkPoints": 64,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_steel_beam.png"
-    },
-    "reinforced_iron_plate": {
-      "id": "reinforced_iron_plate",
-      "name": "Reinforced Iron Plate",
-      "form": "solid",
-      "sinkPoints": 120,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_reinforced_iron_plate.png"
-    },
-    "iron_plate": {
-      "id": "iron_plate",
-      "name": "Iron Plate",
-      "form": "solid",
-      "sinkPoints": 6,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_iron_plate.png"
-    },
-    "iron_sheet": {
-      "id": "iron_sheet",
-      "name": "Iron Sheet",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_iron_sheet.png"
-    },
-    "tinned_wire": {
-      "id": "tinned_wire",
-      "name": "Tinned Wire",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_tinned_wire.png"
-    },
-    "iron_rod": {
-      "id": "iron_rod",
-      "name": "Iron Rod",
-      "form": "solid",
-      "sinkPoints": 4,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_iron_rod.png"
-    },
-    "concrete": {
-      "id": "concrete",
-      "name": "Concrete",
-      "form": "solid",
-      "sinkPoints": 12,
-      "stackSize": 500,
-      "icon": "/profiles/sf_plus/icons/item_concrete.png"
-    },
-    "copper_busbars": {
-      "id": "copper_busbars",
-      "name": "Copper Busbars",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_copper_busbars.png"
-    },
-    "heavy_modular_frame": {
-      "id": "heavy_modular_frame",
-      "name": "Heavy Modular Frame",
-      "form": "solid",
-      "sinkPoints": 10800,
-      "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_heavy_modular_frame.png"
-    },
     "magnetic_core": {
       "id": "magnetic_core",
       "name": "Magnetic Core",
@@ -223,46 +167,13 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_magnetic_core.png"
     },
-    "steel_pipe": {
-      "id": "steel_pipe",
-      "name": "Steel Pipe",
+    "supercomputer": {
+      "id": "supercomputer",
+      "name": "Supercomputer",
       "form": "solid",
-      "sinkPoints": 24,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_steel_pipe.png"
-    },
-    "steel_bolt": {
-      "id": "steel_bolt",
-      "name": "Steel Bolt",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_steel_bolt.png"
-    },
-    "iron_wire": {
-      "id": "iron_wire",
-      "name": "Iron Wire",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_iron_wire.png"
-    },
-    "glass": {
-      "id": "glass",
-      "name": "Glass",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_glass.png"
-    },
-    "quartz_crystal": {
-      "id": "quartz_crystal",
-      "name": "Quartz Crystal",
-      "form": "solid",
-      "sinkPoints": 50,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_quartz_crystal.png",
-      "isRawResource": true
+      "sinkPoints": 97352,
+      "stackSize": 50,
+      "icon": "/profiles/sf_plus/icons/item_supercomputer.png"
     },
     "fused_modular_frame": {
       "id": "fused_modular_frame",
@@ -272,6 +183,14 @@
       "stackSize": 50,
       "icon": "/profiles/sf_plus/icons/item_fused_modular_frame.png"
     },
+    "titanium_pipe": {
+      "id": "titanium_pipe",
+      "name": "Titanium Pipe",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_titanium_pipe.png"
+    },
     "cooling_system": {
       "id": "cooling_system",
       "name": "Cooling System",
@@ -279,6 +198,14 @@
       "sinkPoints": 12006,
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_cooling_system.png"
+    },
+    "ep_control_rod": {
+      "id": "ep_control_rod",
+      "name": "EP Control Rod",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_ep_control_rod.png"
     },
     "crystal_oscillator": {
       "id": "crystal_oscillator",
@@ -288,37 +215,53 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_crystal_oscillator.png"
     },
-    "smooth_belt_drive": {
-      "id": "smooth_belt_drive",
-      "name": "Smooth Belt Drive",
+    "sam_fluctuator": {
+      "id": "sam_fluctuator",
+      "name": "SAM Fluctuator",
       "form": "solid",
-      "sinkPoints": 10,
+      "sinkPoints": 1968,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_smooth_belt_drive.png"
+      "icon": "/profiles/sf_plus/icons/item_sam_fluctuator.png"
     },
-    "brass_belt_drive": {
-      "id": "brass_belt_drive",
-      "name": "Brass Belt Drive",
+    "titan_frame": {
+      "id": "titan_frame",
+      "name": "TITAN Frame",
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_brass_belt_drive.png"
+      "icon": "/profiles/sf_plus/icons/item_titan_frame.png"
     },
-    "rubberized_belt_drive": {
-      "id": "rubberized_belt_drive",
-      "name": "Rubberized Belt Drive",
+    "turbo_motor": {
+      "id": "turbo_motor",
+      "name": "Turbo Motor",
       "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_rubberized_belt_drive.png"
+      "sinkPoints": 240496,
+      "stackSize": 50,
+      "icon": "/profiles/sf_plus/icons/item_turbo_motor.png"
     },
-    "alclad_belt_drive": {
-      "id": "alclad_belt_drive",
-      "name": "AlClad Belt Drive",
+    "photon_pair_converter": {
+      "id": "photon_pair_converter",
+      "name": "Photon Pair Converter",
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_alclad_belt_drive.png"
+      "icon": "/profiles/sf_plus/icons/item_photon_pair_converter.png"
+    },
+    "radio_control_unit": {
+      "id": "radio_control_unit",
+      "name": "Radio Control Unit",
+      "form": "solid",
+      "sinkPoints": 32352,
+      "stackSize": 50,
+      "icon": "/profiles/sf_plus/icons/item_radio_control_unit.png"
+    },
+    "time_crystal": {
+      "id": "time_crystal",
+      "name": "Time Crystal",
+      "form": "solid",
+      "sinkPoints": 960,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_time_crystal.png"
     },
     "ficsite_trigon": {
       "id": "ficsite_trigon",
@@ -328,13 +271,69 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_ficsite_trigon.png"
     },
-    "time_crystal": {
-      "id": "time_crystal",
-      "name": "Time Crystal",
+    "iron_wire": {
+      "id": "iron_wire",
+      "name": "Iron Wire",
       "form": "solid",
-      "sinkPoints": 960,
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_iron_wire.png"
+    },
+    "bronze_frame": {
+      "id": "bronze_frame",
+      "name": "Bronze Frame",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_bronze_frame.png"
+    },
+    "brass_pipes": {
+      "id": "brass_pipes",
+      "name": "Brass Pipes",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_brass_pipes.png"
+    },
+    "copper_sheet": {
+      "id": "copper_sheet",
+      "name": "Copper Sheet",
+      "form": "solid",
+      "sinkPoints": 24,
       "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_time_crystal.png"
+      "icon": "/profiles/sf_plus/icons/item_copper_sheet.png"
+    },
+    "quickwire": {
+      "id": "quickwire",
+      "name": "Quickwire",
+      "form": "solid",
+      "sinkPoints": 17,
+      "stackSize": 500,
+      "icon": "/profiles/sf_plus/icons/item_quickwire.png"
+    },
+    "bronze_pipes": {
+      "id": "bronze_pipes",
+      "name": "Bronze Pipes",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_bronze_pipes.png"
+    },
+    "caterium_heatsink": {
+      "id": "caterium_heatsink",
+      "name": "Caterium Heatsink",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_caterium_heatsink.png"
+    },
+    "glass": {
+      "id": "glass",
+      "name": "Glass",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_glass.png"
     },
     "dirt": {
       "id": "dirt",
@@ -345,101 +344,29 @@
       "icon": "/profiles/sf_plus/icons/item_dirt.png",
       "isRawResource": true
     },
-    "bronze_frame": {
-      "id": "bronze_frame",
-      "name": "Bronze Frame",
+    "aluminum_coil": {
+      "id": "aluminum_coil",
+      "name": "Aluminum Coil",
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_bronze_frame.png"
+      "icon": "/profiles/sf_plus/icons/item_aluminum_coil.png"
     },
-    "diamonds": {
-      "id": "diamonds",
-      "name": "Diamonds",
-      "form": "solid",
-      "sinkPoints": 240,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_diamonds.png"
-    },
-    "portable_miner": {
-      "id": "portable_miner",
-      "name": "Portable Miner",
-      "form": "solid",
-      "sinkPoints": 56,
-      "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_portable_miner.png"
-    },
-    "turbo_motor": {
-      "id": "turbo_motor",
-      "name": "Turbo Motor",
-      "form": "solid",
-      "sinkPoints": 240496,
-      "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_turbo_motor.png"
-    },
-    "aluminum_casing": {
-      "id": "aluminum_casing",
-      "name": "Aluminum Casing",
-      "form": "solid",
-      "sinkPoints": 393,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_aluminum_casing.png"
-    },
-    "mercer_sphere": {
-      "id": "mercer_sphere",
-      "name": "Mercer Sphere",
-      "form": "solid",
-      "sinkPoints": 0,
-      "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_mercer_sphere.png"
-    },
-    "wire": {
-      "id": "wire",
-      "name": "Wire",
-      "form": "solid",
-      "sinkPoints": 6,
-      "stackSize": 500,
-      "icon": "/profiles/sf_plus/icons/item_wire.png"
-    },
-    "copper_rod": {
-      "id": "copper_rod",
-      "name": "Copper Rod",
+    "tin_plate": {
+      "id": "tin_plate",
+      "name": "Tin Plate",
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_copper_rod.png"
+      "icon": "/profiles/sf_plus/icons/item_tin_plate.png"
     },
-    "quickwire": {
-      "id": "quickwire",
-      "name": "Quickwire",
-      "form": "solid",
-      "sinkPoints": 17,
-      "stackSize": 500,
-      "icon": "/profiles/sf_plus/icons/item_quickwire.png"
-    },
-    "high_speed_connector": {
-      "id": "high_speed_connector",
-      "name": "High-Speed Connector",
-      "form": "solid",
-      "sinkPoints": 3776,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_high_speed_connector.png"
-    },
-    "radio_control_unit": {
-      "id": "radio_control_unit",
-      "name": "Radio Control Unit",
-      "form": "solid",
-      "sinkPoints": 32352,
-      "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_radio_control_unit.png"
-    },
-    "alclad_aluminum_plate": {
-      "id": "alclad_aluminum_plate",
-      "name": "Alclad Aluminum Plate",
+    "iron_sheet": {
+      "id": "iron_sheet",
+      "name": "Iron Sheet",
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_alclad_aluminum_plate.png"
+      "icon": "/profiles/sf_plus/icons/item_iron_sheet.png"
     },
     "fan_blades": {
       "id": "fan_blades",
@@ -449,142 +376,13 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_fan_blades.png"
     },
-    "brass_plates": {
-      "id": "brass_plates",
-      "name": "Brass Plates",
+    "steel_beam": {
+      "id": "steel_beam",
+      "name": "Steel Beam",
       "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_brass_plates.png"
-    },
-    "steel_rod": {
-      "id": "steel_rod",
-      "name": "Steel Rod",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_steel_rod.png"
-    },
-    "data_cable": {
-      "id": "data_cable",
-      "name": "Data Cable",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_data_cable.png"
-    },
-    "photon_pair_converter": {
-      "id": "photon_pair_converter",
-      "name": "Photon Pair Converter",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_photon_pair_converter.png"
-    },
-    "photonic_processor": {
-      "id": "photonic_processor",
-      "name": "Photonic Processor",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_photonic_processor.png"
-    },
-    "poled_kerr_crystal": {
-      "id": "poled_kerr_crystal",
-      "name": "Poled Kerr Crystal",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_poled_kerr_crystal.png",
-      "isRawResource": true
-    },
-    "power_shard": {
-      "id": "power_shard",
-      "name": "Power Shard",
-      "form": "solid",
-      "sinkPoints": 0,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_power_shard.png"
-    },
-    "lead_sheet": {
-      "id": "lead_sheet",
-      "name": "Lead Sheet",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_lead_sheet.png"
-    },
-    "power_shard_fragment": {
-      "id": "power_shard_fragment",
-      "name": "Power Shard Fragment",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_power_shard_fragment.png"
-    },
-    "ep_control_rod": {
-      "id": "ep_control_rod",
-      "name": "EP Control Rod",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_ep_control_rod.png"
-    },
-    "encased_industrial_beam": {
-      "id": "encased_industrial_beam",
-      "name": "Encased Industrial Beam",
-      "form": "solid",
-      "sinkPoints": 528,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_encased_industrial_beam.png"
-    },
-    "quantum_oscillator": {
-      "id": "quantum_oscillator",
-      "name": "Quantum Oscillator",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_quantum_oscillator.png"
-    },
-    "supercomputer": {
-      "id": "supercomputer",
-      "name": "Supercomputer",
-      "form": "solid",
-      "sinkPoints": 97352,
-      "stackSize": 50,
-      "icon": "/profiles/sf_plus/icons/item_supercomputer.png"
-    },
-    "titanium_pipe": {
-      "id": "titanium_pipe",
-      "name": "Titanium Pipe",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_titanium_pipe.png"
-    },
-    "ai_limiter": {
-      "id": "ai_limiter",
-      "name": "AI Limiter",
-      "form": "solid",
-      "sinkPoints": 920,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_ai_limiter.png"
-    },
-    "titan_frame": {
-      "id": "titan_frame",
-      "name": "TITAN Frame",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_titan_frame.png"
-    },
-    "aluminum_coil": {
-      "id": "aluminum_coil",
-      "name": "Aluminum Coil",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_aluminum_coil.png"
+      "sinkPoints": 64,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_steel_beam.png"
     },
     "solar_cell": {
       "id": "solar_cell",
@@ -594,31 +392,6 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_solar_cell.png"
     },
-    "biomass": {
-      "id": "biomass",
-      "name": "Biomass",
-      "form": "solid",
-      "sinkPoints": 12,
-      "stackSize": 200,
-      "icon": "/profiles/sf_plus/icons/item_biomass.png"
-    },
-    "reanimated_sam": {
-      "id": "reanimated_sam",
-      "name": "Reanimated SAM",
-      "form": "solid",
-      "sinkPoints": 160,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_reanimated_sam.png"
-    },
-    "siterite_ore": {
-      "id": "siterite_ore",
-      "name": "Siterite Ore",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_siterite_ore.png",
-      "isRawResource": true
-    },
     "fabric": {
       "id": "fabric",
       "name": "Fabric",
@@ -626,6 +399,54 @@
       "sinkPoints": 140,
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_fabric.png"
+    },
+    "alclad_aluminum_plate": {
+      "id": "alclad_aluminum_plate",
+      "name": "Alclad Aluminum Plate",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_alclad_aluminum_plate.png"
+    },
+    "somersloop": {
+      "id": "somersloop",
+      "name": "Somersloop",
+      "form": "solid",
+      "sinkPoints": 0,
+      "stackSize": 50,
+      "icon": "/profiles/sf_plus/icons/item_somersloop.png"
+    },
+    "tinned_wire": {
+      "id": "tinned_wire",
+      "name": "Tinned Wire",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_tinned_wire.png"
+    },
+    "photonic_processor": {
+      "id": "photonic_processor",
+      "name": "Photonic Processor",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_photonic_processor.png"
+    },
+    "mercer_sphere": {
+      "id": "mercer_sphere",
+      "name": "Mercer Sphere",
+      "form": "solid",
+      "sinkPoints": 0,
+      "stackSize": 50,
+      "icon": "/profiles/sf_plus/icons/item_mercer_sphere.png"
+    },
+    "quantum_oscillator": {
+      "id": "quantum_oscillator",
+      "name": "Quantum Oscillator",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_quantum_oscillator.png"
     },
     "universal_paint": {
       "id": "universal_paint",
@@ -643,14 +464,21 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_caterium_plate.png"
     },
+    "ai_limiter": {
+      "id": "ai_limiter",
+      "name": "AI Limiter",
+      "form": "solid",
+      "sinkPoints": 920,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_ai_limiter.png"
+    },
     "salt": {
       "id": "salt",
       "name": "Salt",
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_salt.png",
-      "isRawResource": true
+      "icon": "/profiles/sf_plus/icons/item_salt.png"
     },
     "water": {
       "id": "water",
@@ -684,6 +512,14 @@
       "sinkPoints": 520,
       "stackSize": 50,
       "icon": "/profiles/sf_plus/icons/item_smart_plating.png"
+    },
+    "high_speed_connector": {
+      "id": "high_speed_connector",
+      "name": "High-Speed Connector",
+      "form": "solid",
+      "sinkPoints": 3776,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_high_speed_connector.png"
     },
     "solder_wire": {
       "id": "solder_wire",
@@ -747,8 +583,7 @@
       "form": "gas",
       "sinkPoints": 100,
       "stackSize": 50000,
-      "icon": "/profiles/sf_plus/icons/item_excited_photonic_matter.png",
-      "isRawResource": true
+      "icon": "/profiles/sf_plus/icons/item_excited_photonic_matter.png"
     },
     "ai_expansion_server": {
       "id": "ai_expansion_server",
@@ -774,6 +609,14 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_zinc_plates.png"
     },
+    "brass_belt_drive": {
+      "id": "brass_belt_drive",
+      "name": "Brass Belt Drive",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_brass_belt_drive.png"
+    },
     "slug_slime": {
       "id": "slug_slime",
       "name": "Slug Slime",
@@ -789,6 +632,14 @@
       "sinkPoints": 0,
       "stackSize": 50000,
       "icon": "/profiles/sf_plus/icons/item_coolant.png"
+    },
+    "alclad_belt_drive": {
+      "id": "alclad_belt_drive",
+      "name": "AlClad Belt Drive",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_alclad_belt_drive.png"
     },
     "alien_protein": {
       "id": "alien_protein",
@@ -806,6 +657,14 @@
       "stackSize": 50,
       "icon": "/profiles/sf_plus/icons/item_alien_dna_capsule.png"
     },
+    "power_shard": {
+      "id": "power_shard",
+      "name": "Power Shard",
+      "form": "solid",
+      "sinkPoints": 0,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_power_shard.png"
+    },
     "alien_power_matrix": {
       "id": "alien_power_matrix",
       "name": "Alien Power Matrix",
@@ -820,8 +679,7 @@
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_crushed_bauxite.png",
-      "isRawResource": true
+      "icon": "/profiles/sf_plus/icons/item_crushed_bauxite.png"
     },
     "carbon_powder": {
       "id": "carbon_powder",
@@ -854,6 +712,14 @@
       "sinkPoints": 131,
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_aluminum_ingot.png"
+    },
+    "aluminum_casing": {
+      "id": "aluminum_casing",
+      "name": "Aluminum Casing",
+      "form": "solid",
+      "sinkPoints": 393,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_aluminum_casing.png"
     },
     "radiator": {
       "id": "radiator",
@@ -905,6 +771,14 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_berry_pie.png"
     },
+    "biomass": {
+      "id": "biomass",
+      "name": "Biomass",
+      "form": "solid",
+      "sinkPoints": 12,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_biomass.png"
+    },
     "mycelia": {
       "id": "mycelia",
       "name": "Mycelia",
@@ -946,6 +820,14 @@
       "stackSize": 50,
       "icon": "/profiles/sf_plus/icons/item_assembly_director_system.png"
     },
+    "reanimated_sam": {
+      "id": "reanimated_sam",
+      "name": "Reanimated SAM",
+      "form": "solid",
+      "sinkPoints": 160,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_reanimated_sam.png"
+    },
     "callanite_ore": {
       "id": "callanite_ore",
       "name": "Callanite Ore",
@@ -970,7 +852,8 @@
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_raw_kyalite.png"
+      "icon": "/profiles/sf_plus/icons/item_raw_kyalite.png",
+      "isRawResource": true
     },
     "stator": {
       "id": "stator",
@@ -1103,6 +986,14 @@
       "stackSize": 50000,
       "icon": "/profiles/sf_plus/icons/item_sulfuric_acid.png"
     },
+    "lead_sheet": {
+      "id": "lead_sheet",
+      "name": "Lead Sheet",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_lead_sheet.png"
+    },
     "battery": {
       "id": "battery",
       "name": "Battery",
@@ -1170,6 +1061,14 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_blue_slug.png",
       "isRawResource": true
+    },
+    "copper_rod": {
+      "id": "copper_rod",
+      "name": "Copper Rod",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_copper_rod.png"
     },
     "brass_ingot": {
       "id": "brass_ingot",
@@ -1252,6 +1151,14 @@
       "sinkPoints": 0,
       "stackSize": 50000,
       "icon": "/profiles/sf_plus/icons/item_steam.png"
+    },
+    "silica": {
+      "id": "silica",
+      "name": "Silica",
+      "form": "solid",
+      "sinkPoints": 20,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_silica.png"
     },
     "molten_brass": {
       "id": "molten_brass",
@@ -1398,6 +1305,14 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_cold_slag.png"
     },
+    "steel_rod": {
+      "id": "steel_rod",
+      "name": "Steel Rod",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_steel_rod.png"
+    },
     "molten_tin": {
       "id": "molten_tin",
       "name": "Molten Tin",
@@ -1422,6 +1337,14 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_zinc_ingot.png"
     },
+    "copper_busbars": {
+      "id": "copper_busbars",
+      "name": "Copper Busbars",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_copper_busbars.png"
+    },
     "crushed_caterium": {
       "id": "crushed_caterium",
       "name": "Crushed Caterium",
@@ -1436,8 +1359,7 @@
       "form": "solid",
       "sinkPoints": 10,
       "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_kerr_crystal.png",
-      "isRawResource": true
+      "icon": "/profiles/sf_plus/icons/item_kerr_crystal.png"
     },
     "chlorine_gas": {
       "id": "chlorine_gas",
@@ -1446,6 +1368,15 @@
       "sinkPoints": 0,
       "stackSize": 50000,
       "icon": "/profiles/sf_plus/icons/item_chlorine_gas.png"
+    },
+    "siterite_ore": {
+      "id": "siterite_ore",
+      "name": "Siterite Ore",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_siterite_ore.png",
+      "isRawResource": true
     },
     "circuit_board": {
       "id": "circuit_board",
@@ -1738,6 +1669,14 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_crushed_zinc.png"
     },
+    "quartz_crystal": {
+      "id": "quartz_crystal",
+      "name": "Quartz Crystal",
+      "form": "solid",
+      "sinkPoints": 50,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_quartz_crystal.png"
+    },
     "polymer_resin": {
       "id": "polymer_resin",
       "name": "Polymer Resin",
@@ -1754,6 +1693,14 @@
       "stackSize": 50000,
       "icon": "/profiles/sf_plus/icons/item_fuel.png"
     },
+    "diamonds": {
+      "id": "diamonds",
+      "name": "Diamonds",
+      "form": "solid",
+      "sinkPoints": 240,
+      "stackSize": 200,
+      "icon": "/profiles/sf_plus/icons/item_diamonds.png"
+    },
     "dark_matter_crystal": {
       "id": "dark_matter_crystal",
       "name": "Dark Matter Crystal",
@@ -1761,6 +1708,22 @@
       "sinkPoints": 1780,
       "stackSize": 200,
       "icon": "/profiles/sf_plus/icons/item_dark_matter_crystal.png"
+    },
+    "poled_kerr_crystal": {
+      "id": "poled_kerr_crystal",
+      "name": "Poled Kerr Crystal",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_poled_kerr_crystal.png"
+    },
+    "data_cable": {
+      "id": "data_cable",
+      "name": "Data Cable",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_data_cable.png"
     },
     "white_slug": {
       "id": "white_slug",
@@ -1777,8 +1740,7 @@
       "form": "fluid",
       "sinkPoints": 0,
       "stackSize": 50000,
-      "icon": "/profiles/sf_plus/icons/item_purified_crude_oil.png",
-      "isRawResource": true
+      "icon": "/profiles/sf_plus/icons/item_purified_crude_oil.png"
     },
     "heavy_oil_residue": {
       "id": "heavy_oil_residue",
@@ -1850,8 +1812,7 @@
       "form": "solid",
       "sinkPoints": 0,
       "stackSize": 500,
-      "icon": "/profiles/sf_plus/icons/item_non_fissile_uranium.png",
-      "isRawResource": true
+      "icon": "/profiles/sf_plus/icons/item_non_fissile_uranium.png"
     },
     "encased_plutonium_cell": {
       "id": "encased_plutonium_cell",
@@ -1885,8 +1846,7 @@
       "form": "fluid",
       "sinkPoints": 0,
       "stackSize": 50000,
-      "icon": "/profiles/sf_plus/icons/item_uranium_chloride.png",
-      "isRawResource": true
+      "icon": "/profiles/sf_plus/icons/item_uranium_chloride.png"
     },
     "encased_uranium_cell": {
       "id": "encased_uranium_cell",
@@ -2221,7 +2181,8 @@
       "form": "fluid",
       "sinkPoints": 0,
       "stackSize": 50000,
-      "icon": "/profiles/sf_plus/icons/item_algal_mass.png"
+      "icon": "/profiles/sf_plus/icons/item_algal_mass.png",
+      "isRawResource": true
     },
     "packaged_algal_mass": {
       "id": "packaged_algal_mass",
@@ -2392,22 +2353,6 @@
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_packaged_purified_crude_oil.png"
     },
-    "raw_sludge": {
-      "id": "raw_sludge",
-      "name": "Raw Sludge",
-      "form": "fluid",
-      "sinkPoints": 0,
-      "stackSize": 50000,
-      "icon": "/profiles/sf_plus/icons/item_raw_sludge.png"
-    },
-    "packaged_raw_sludge": {
-      "id": "packaged_raw_sludge",
-      "name": "Packaged Raw Sludge",
-      "form": "solid",
-      "sinkPoints": 10,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_packaged_raw_sludge.png"
-    },
     "rocket_fuel": {
       "id": "rocket_fuel",
       "name": "Rocket Fuel",
@@ -2486,7 +2431,8 @@
       "form": "gas",
       "sinkPoints": 0,
       "stackSize": 50000,
-      "icon": "/profiles/sf_plus/icons/item_toxic_air.png"
+      "icon": "/profiles/sf_plus/icons/item_toxic_air.png",
+      "isRawResource": true
     },
     "packaged_toxic_air": {
       "id": "packaged_toxic_air",
@@ -2586,6 +2532,14 @@
       "icon": "/profiles/sf_plus/icons/item_slug_dna_blue.png",
       "isRawResource": true
     },
+    "power_shard_fragment": {
+      "id": "power_shard_fragment",
+      "name": "Power Shard Fragment",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_power_shard_fragment.png"
+    },
     "slug_dna_yellow": {
       "id": "slug_dna_yellow",
       "name": "Slug DNA - Yellow",
@@ -2670,6 +2624,22 @@
       "sinkPoints": 10,
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_sulfur_powder.png"
+    },
+    "smooth_belt_drive": {
+      "id": "smooth_belt_drive",
+      "name": "Smooth Belt Drive",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_smooth_belt_drive.png"
+    },
+    "rubberized_belt_drive": {
+      "id": "rubberized_belt_drive",
+      "name": "Rubberized Belt Drive",
+      "form": "solid",
+      "sinkPoints": 10,
+      "stackSize": 100,
+      "icon": "/profiles/sf_plus/icons/item_rubberized_belt_drive.png"
     },
     "shatter_rebar": {
       "id": "shatter_rebar",
@@ -2800,6 +2770,14 @@
       "icon": "/profiles/sf_plus/icons/item_yellow_slug.png",
       "isRawResource": true
     },
+    "portable_miner": {
+      "id": "portable_miner",
+      "name": "Portable Miner",
+      "form": "solid",
+      "sinkPoints": 56,
+      "stackSize": 50,
+      "icon": "/profiles/sf_plus/icons/item_portable_miner.png"
+    },
     "compact_biomass": {
       "id": "compact_biomass",
       "name": "Compact Biomass",
@@ -2807,33 +2785,6 @@
       "sinkPoints": 10,
       "stackSize": 100,
       "icon": "/profiles/sf_plus/icons/item_compact_biomass.png"
-    },
-    "bio_water": {
-      "id": "bio_water",
-      "name": "Bio Water",
-      "form": "fluid",
-      "sinkPoints": 0,
-      "stackSize": 50000,
-      "icon": "/profiles/sf_plus/icons/item_bio_water.png",
-      "isRawResource": true
-    },
-    "iron_ore": {
-      "id": "iron_ore",
-      "name": "Iron Ore",
-      "form": "solid",
-      "sinkPoints": 1,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_iron_ore.png",
-      "isRawResource": true
-    },
-    "copper_ore": {
-      "id": "copper_ore",
-      "name": "Copper Ore",
-      "form": "solid",
-      "sinkPoints": 3,
-      "stackSize": 100,
-      "icon": "/profiles/sf_plus/icons/item_copper_ore.png",
-      "isRawResource": true
     }
   },
   "machines": {
@@ -3654,6 +3605,42 @@
         "heightM": 20
       },
       "icon": "/profiles/sf_plus/icons/machine_oil_extractor.png"
+    },
+    "resource_well_pressurizer": {
+      "id": "resource_well_pressurizer",
+      "name": "Resource Well Pressurizer",
+      "category": "extraction",
+      "supportsPurity": true,
+      "powerMW": 150,
+      "somersloopSlots": 0,
+      "buildCost": [
+        {
+          "itemId": "heavy_modular_frame",
+          "amount": 15
+        },
+        {
+          "itemId": "motor",
+          "amount": 50
+        },
+        {
+          "itemId": "magnetic_core",
+          "amount": 100
+        },
+        {
+          "itemId": "aluminum_coil",
+          "amount": 100
+        },
+        {
+          "itemId": "rubber",
+          "amount": 100
+        }
+      ],
+      "footprint": {
+        "widthM": 20,
+        "lengthM": 20,
+        "heightM": 28
+      },
+      "icon": "/profiles/sf_plus/icons/machine_resource_well_pressurizer.svg"
     },
     "air_collector": {
       "id": "air_collector",
@@ -4690,7 +4677,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 48,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "power_shard",
@@ -4982,7 +4969,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -5013,7 +5000,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -5633,7 +5620,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -5660,7 +5647,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -6379,7 +6366,7 @@
       "machineId": "assembler",
       "durationSec": 24,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "nobelisk",
@@ -6404,7 +6391,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -6435,7 +6422,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -7064,7 +7051,7 @@
       "machineId": "smelter",
       "durationSec": 5,
       "isAlternate": false,
-      "tier": 1,
+      "tier": 2,
       "inputs": [
         {
           "itemId": "crushed_copper",
@@ -7984,7 +7971,7 @@
       "machineId": "assembler",
       "durationSec": 40,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "automated_wiring",
@@ -8009,7 +7996,7 @@
       "machineId": "composter",
       "durationSec": 4,
       "isAlternate": false,
-      "tier": 2,
+      "tier": 3,
       "inputs": [
         {
           "itemId": "white_slug",
@@ -8606,7 +8593,7 @@
       "machineId": "manufacturer",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "iron_rebar",
@@ -9300,7 +9287,7 @@
       "machineId": "foundry",
       "durationSec": 16,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "silica",
@@ -9437,7 +9424,7 @@
       "machineId": "cooking_hub",
       "durationSec": 24,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "berry_pie",
@@ -9697,7 +9684,7 @@
       "machineId": "assembler",
       "durationSec": 24,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "rifle_ammo",
@@ -9722,7 +9709,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 80,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "large_faxit_disk",
@@ -10083,7 +10070,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -10110,7 +10097,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -10170,7 +10157,7 @@
       "machineId": "blender",
       "durationSec": 20,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "medium_faxit_disk",
@@ -10203,7 +10190,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -10230,7 +10217,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -10428,7 +10415,7 @@
       "machineId": "manufacturer",
       "durationSec": 40,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "small_faxit_disk",
@@ -10823,7 +10810,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -10850,7 +10837,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -11007,7 +10994,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -11034,7 +11021,7 @@
       "machineId": "converter",
       "durationSec": 4,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -11154,7 +11141,7 @@
       "machineId": "manufacturer",
       "durationSec": 120,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "nobelisk",
@@ -11237,7 +11224,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "alumina_solution",
@@ -11262,7 +11249,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "empty_canister",
@@ -11270,7 +11257,7 @@
         },
         {
           "itemId": "caustic_soda",
-          "amount": 1
+          "amount": 2
         }
       ],
       "outputs": [
@@ -11287,7 +11274,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "empty_fluid_tank",
@@ -11312,7 +11299,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "empty_cryo_tank",
@@ -11320,7 +11307,7 @@
         },
         {
           "itemId": "coolant",
-          "amount": 1
+          "amount": 2
         }
       ],
       "outputs": [
@@ -11395,7 +11382,7 @@
         },
         {
           "itemId": "flue_gas",
-          "amount": 2
+          "amount": 4
         }
       ],
       "outputs": [
@@ -11487,7 +11474,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "ionized_fuel",
@@ -11537,7 +11524,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "empty_canister",
@@ -11545,7 +11532,7 @@
         },
         {
           "itemId": "muriatic_acid",
-          "amount": 1
+          "amount": 2
         }
       ],
       "outputs": [
@@ -11587,7 +11574,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 2,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "nitric_acid",
@@ -11681,38 +11668,13 @@
       ],
       "unlockedBy": "Tier 5: Alternative Fluid & Pioneer Transport; Tier 5: Packager: Purified Crude Oil"
     },
-    "recipe_packaged_liquidrawsludge_c": {
-      "id": "recipe_packaged_liquidrawsludge_c",
-      "name": "Packaged Raw Sludge",
-      "machineId": "a_i_fluid_packer",
-      "durationSec": 1,
-      "isAlternate": false,
-      "tier": 5,
-      "inputs": [
-        {
-          "itemId": "empty_canister",
-          "amount": 1
-        },
-        {
-          "itemId": "raw_sludge",
-          "amount": 2
-        }
-      ],
-      "outputs": [
-        {
-          "itemId": "packaged_raw_sludge",
-          "amount": 1
-        }
-      ],
-      "unlockedBy": "Tier 5: Alternative Fluid & Pioneer Transport"
-    },
     "recipe_packagedrocketfuel_c": {
       "id": "recipe_packagedrocketfuel_c",
       "name": "Packaged Rocket Fuel",
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "rocket_fuel",
@@ -11831,31 +11793,6 @@
       ],
       "unlockedBy": "Tier 5: Packager: Steam"
     },
-    "recipe_packaged_gas_steam_hot_c": {
-      "id": "recipe_packaged_gas_steam_hot_c",
-      "name": "Packaged Steam",
-      "machineId": "a_i_fluid_packer",
-      "durationSec": 1,
-      "isAlternate": false,
-      "tier": 5,
-      "inputs": [
-        {
-          "itemId": "empty_fluid_tank",
-          "amount": 1
-        },
-        {
-          "itemId": "steam",
-          "amount": 4
-        }
-      ],
-      "outputs": [
-        {
-          "itemId": "packaged_steam",
-          "amount": 1
-        }
-      ],
-      "unlockedBy": "Tier 5: Alternative Fluid & Pioneer Transport; MAM (Ficsit Farming): Packager: Steam"
-    },
     "recipe_packagedsulfuricacid_c": {
       "id": "recipe_packagedsulfuricacid_c",
       "name": "Packaged Sulfuric Acid",
@@ -11887,7 +11824,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "empty_fluid_tank",
@@ -11895,7 +11832,7 @@
         },
         {
           "itemId": "ticl_gas",
-          "amount": 2
+          "amount": 4
         }
       ],
       "outputs": [
@@ -11962,7 +11899,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "empty_cryo_tank",
@@ -11987,7 +11924,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "empty_canister",
@@ -12058,7 +11995,7 @@
       "machineId": "manufacturer",
       "durationSec": 40,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "diamonds",
@@ -12091,7 +12028,7 @@
       "machineId": "manufacturer",
       "durationSec": 64,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "photon_pair_converter",
@@ -12299,7 +12236,7 @@
       "machineId": "assembler",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 2,
+      "tier": 3,
       "inputs": [
         {
           "itemId": "slug_dna_blue",
@@ -12324,7 +12261,7 @@
       "machineId": "assembler",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 2,
+      "tier": 3,
       "inputs": [
         {
           "itemId": "slug_dna_yellow",
@@ -12349,7 +12286,7 @@
       "machineId": "assembler",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 2,
+      "tier": 3,
       "inputs": [
         {
           "itemId": "slug_dna_purple",
@@ -12488,7 +12425,7 @@
       "machineId": "assembler",
       "durationSec": 60,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "nobelisk",
@@ -12927,7 +12864,7 @@
       "machineId": "assembler",
       "durationSec": 15,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "brass_pipes",
@@ -13130,7 +13067,7 @@
       "machineId": "assembler",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 4,
       "inputs": [
         {
           "itemId": "iron_rebar",
@@ -13217,7 +13154,7 @@
       "machineId": "chemical_reactor",
       "durationSec": 48,
       "isAlternate": false,
-      "tier": 2,
+      "tier": 3,
       "inputs": [
         {
           "itemId": "power_shard_fragment",
@@ -13271,7 +13208,7 @@
       "machineId": "assembler",
       "durationSec": 16,
       "isAlternate": false,
-      "tier": 2,
+      "tier": 3,
       "inputs": [
         {
           "itemId": "cold_slag",
@@ -13317,7 +13254,7 @@
       "machineId": "assembler",
       "durationSec": 80,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "poled_kerr_crystal",
@@ -13367,7 +13304,7 @@
       "machineId": "refinery",
       "durationSec": 4,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "black_powder",
@@ -13776,7 +13713,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -14019,7 +13956,7 @@
       "machineId": "refinery",
       "durationSec": 4,
       "isAlternate": false,
-      "tier": 1,
+      "tier": 5,
       "inputs": [
         {
           "itemId": "polymer_resin",
@@ -14476,7 +14413,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 10,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "copper_slug",
@@ -14503,7 +14440,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 10,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "golden_slug",
@@ -14557,7 +14494,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 10,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "orange_slug",
@@ -14634,7 +14571,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "packaged_alumina_solution",
@@ -14659,7 +14596,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "packaged_caustic_soda",
@@ -14684,7 +14621,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "packaged_chlorine_gas",
@@ -14709,7 +14646,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "packaged_coolant",
@@ -14884,7 +14821,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "packaged_ionized_fuel",
@@ -14934,7 +14871,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "packaged_muriatic_acid",
@@ -14984,7 +14921,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "packaged_nitric_acid",
@@ -15078,38 +15015,13 @@
       ],
       "unlockedBy": "Tier 5: Alternative Fluid & Pioneer Transport; Tier 5: Packager: Purified Crude Oil"
     },
-    "recipe_unpackaged_liquidrawsludge_c": {
-      "id": "recipe_unpackaged_liquidrawsludge_c",
-      "name": "Unpackage Raw Sludge",
-      "machineId": "a_i_fluid_packer",
-      "durationSec": 1,
-      "isAlternate": false,
-      "tier": 5,
-      "inputs": [
-        {
-          "itemId": "packaged_raw_sludge",
-          "amount": 1
-        }
-      ],
-      "outputs": [
-        {
-          "itemId": "empty_canister",
-          "amount": 1
-        },
-        {
-          "itemId": "raw_sludge",
-          "amount": 2
-        }
-      ],
-      "unlockedBy": "Tier 5: Alternative Fluid & Pioneer Transport"
-    },
     "recipe_unpackagerocketfuel_c": {
       "id": "recipe_unpackagerocketfuel_c",
       "name": "Unpackage Rocket Fuel",
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "packaged_rocket_fuel",
@@ -15228,31 +15140,6 @@
       ],
       "unlockedBy": "Tier 5: Packager: Steam"
     },
-    "recipe_unpackaged_gas_steam_hot_c": {
-      "id": "recipe_unpackaged_gas_steam_hot_c",
-      "name": "Unpackage Steam",
-      "machineId": "a_i_fluid_packer",
-      "durationSec": 1,
-      "isAlternate": false,
-      "tier": 5,
-      "inputs": [
-        {
-          "itemId": "packaged_steam",
-          "amount": 1
-        }
-      ],
-      "outputs": [
-        {
-          "itemId": "empty_fluid_tank",
-          "amount": 1
-        },
-        {
-          "itemId": "steam",
-          "amount": 4
-        }
-      ],
-      "unlockedBy": "Tier 5: Alternative Fluid & Pioneer Transport; MAM (Ficsit Farming): Packager: Steam"
-    },
     "recipe_unpackagesulfuricacid_c": {
       "id": "recipe_unpackagesulfuricacid_c",
       "name": "Unpackage Sulfuric Acid",
@@ -15284,7 +15171,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "packaged_ticl_gas",
@@ -15359,7 +15246,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "packaged_universal_paint",
@@ -15384,7 +15271,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "packaged_wastewater",
@@ -15463,7 +15350,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -15494,7 +15381,7 @@
       "machineId": "converter",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "reanimated_sam",
@@ -16925,7 +16812,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 5,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "coal",
@@ -16977,7 +16864,7 @@
       "machineId": "converter",
       "durationSec": 12,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "petroleum_coke",
@@ -17265,7 +17152,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 24,
       "isAlternate": true,
-      "tier": 7,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "circuit_board",
@@ -17404,7 +17291,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 16,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "steel_beam",
@@ -17624,7 +17511,7 @@
       "machineId": "blender",
       "durationSec": 8,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "modular_frame",
@@ -17678,7 +17565,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 10,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "carbon_powder",
@@ -17817,7 +17704,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 30,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "silica",
@@ -18010,7 +17897,7 @@
       "machineId": "blender",
       "durationSec": 8,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "reinforced_iron_plate",
@@ -18261,7 +18148,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 20,
       "isAlternate": true,
-      "tier": 3,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "quartz_crystal",
@@ -18799,7 +18686,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 32,
       "isAlternate": true,
-      "tier": 7,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "quartz_crystal",
@@ -18940,7 +18827,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 24,
       "isAlternate": true,
-      "tier": 6,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "silica",
@@ -19056,7 +18943,7 @@
       "machineId": "refinery",
       "durationSec": 4,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "turbofuel",
@@ -19197,7 +19084,7 @@
       "machineId": "quantum_encoder",
       "durationSec": 40,
       "isAlternate": true,
-      "tier": 7,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "computer",
@@ -19557,7 +19444,7 @@
       "machineId": "blender",
       "durationSec": 4,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "bronze_plates",
@@ -19586,7 +19473,7 @@
       "machineId": "blender",
       "durationSec": 4,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "iron_plate",
@@ -19615,7 +19502,7 @@
       "machineId": "refinery",
       "durationSec": 6,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "rocket_fuel",
@@ -19658,11 +19545,7 @@
       "outputs": [
         {
           "itemId": "crushed_bauxite",
-          "amount": 15
-        },
-        {
-          "itemId": "crushed_bauxite",
-          "amount": 15
+          "amount": 30
         }
       ],
       "unlockedBy": "Alternate (MAM/Hard Drive): Theseus' Identity Paradox; MAM (Power Slugs): Universal Paint - Ore Repaiting"
@@ -19691,11 +19574,7 @@
       "outputs": [
         {
           "itemId": "crushed_caterium",
-          "amount": 15
-        },
-        {
-          "itemId": "crushed_caterium",
-          "amount": 15
+          "amount": 30
         }
       ],
       "unlockedBy": "Alternate (MAM/Hard Drive): Theseus' Identity Paradox; MAM (Power Slugs): Universal Paint - Ore Repaiting"
@@ -19724,11 +19603,7 @@
       "outputs": [
         {
           "itemId": "crushed_copper",
-          "amount": 15
-        },
-        {
-          "itemId": "crushed_copper",
-          "amount": 15
+          "amount": 30
         }
       ],
       "unlockedBy": "Alternate (MAM/Hard Drive): Theseus' Identity Paradox; MAM (Power Slugs): Universal Paint - Ore Repaiting"
@@ -19757,11 +19632,7 @@
       "outputs": [
         {
           "itemId": "crushed_iron",
-          "amount": 15
-        },
-        {
-          "itemId": "crushed_iron",
-          "amount": 15
+          "amount": 30
         }
       ],
       "unlockedBy": "Alternate (MAM/Hard Drive): Theseus' Identity Paradox; MAM (Power Slugs): Universal Paint - Ore Repaiting"
@@ -19790,11 +19661,7 @@
       "outputs": [
         {
           "itemId": "crushed_lead",
-          "amount": 15
-        },
-        {
-          "itemId": "crushed_lead",
-          "amount": 15
+          "amount": 30
         }
       ],
       "unlockedBy": "Alternate (MAM/Hard Drive): Theseus' Identity Paradox; MAM (Power Slugs): Universal Paint - Ore Repaiting"
@@ -19823,11 +19690,7 @@
       "outputs": [
         {
           "itemId": "crushed_magnesium",
-          "amount": 15
-        },
-        {
-          "itemId": "crushed_magnesium",
-          "amount": 15
+          "amount": 30
         }
       ],
       "unlockedBy": "Alternate (MAM/Hard Drive): Theseus' Identity Paradox; MAM (Power Slugs): Universal Paint - Ore Repaiting"
@@ -19856,11 +19719,7 @@
       "outputs": [
         {
           "itemId": "crushed_zinc",
-          "amount": 15
-        },
-        {
-          "itemId": "crushed_zinc",
-          "amount": 15
+          "amount": 30
         }
       ],
       "unlockedBy": "Alternate (MAM/Hard Drive): Theseus' Identity Paradox; MAM (Power Slugs): Universal Paint - Ore Repaiting"
@@ -19910,9 +19769,24 @@
         }
       ]
     },
+    "sf_ext_toxic_air": {
+      "id": "sf_ext_toxic_air",
+      "name": "Collect Toxic Air (Air Collector)",
+      "machineId": "air_collector",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "toxic_air",
+          "amount": 2
+        }
+      ]
+    },
     "sf_ext_algal": {
       "id": "sf_ext_algal",
-      "name": "Extract Bio Water (Algal Mass Extractor)",
+      "name": "Extract Algal Mass (Algal Mass Extractor)",
       "machineId": "algal_mass_extractor",
       "durationSec": 1,
       "isAlternate": false,
@@ -19920,38 +19794,23 @@
       "inputs": [],
       "outputs": [
         {
-          "itemId": "bio_water",
+          "itemId": "algal_mass",
           "amount": 1.5
         }
       ]
     },
-    "sf_ext_modular_iron": {
-      "id": "sf_ext_modular_iron",
-      "name": "Mine Iron Ore (Modular Miner)",
-      "machineId": "modular_miner",
+    "sf_ext_well_nitrogen": {
+      "id": "sf_ext_well_nitrogen",
+      "name": "Extract Nitrogen Gas (Resource Well Pressurizer)",
+      "machineId": "resource_well_pressurizer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 0,
+      "tier": 7,
       "inputs": [],
       "outputs": [
         {
-          "itemId": "iron_ore",
-          "amount": 1
-        }
-      ]
-    },
-    "sf_ext_modular_copper": {
-      "id": "sf_ext_modular_copper",
-      "name": "Mine Copper Ore (Modular Miner)",
-      "machineId": "modular_miner",
-      "durationSec": 1,
-      "isAlternate": false,
-      "tier": 0,
-      "inputs": [],
-      "outputs": [
-        {
-          "itemId": "copper_ore",
-          "amount": 1
+          "itemId": "nitrogen_gas",
+          "amount": 3
         }
       ]
     },
@@ -20185,6 +20044,156 @@
       "outputs": [],
       "powerGeneratedMW": 500,
       "powerBoostPercent": 30
+    },
+    "ext_miner_modular_siterite_ore": {
+      "id": "ext_miner_modular_siterite_ore",
+      "name": "Extract Siterite Ore (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "siterite_ore",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_larrussite_ore": {
+      "id": "ext_miner_modular_larrussite_ore",
+      "name": "Extract Larrussite Ore (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "larrussite_ore",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_callanite_ore": {
+      "id": "ext_miner_modular_callanite_ore",
+      "name": "Extract Callanite Ore (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "callanite_ore",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_coal": {
+      "id": "ext_miner_modular_coal",
+      "name": "Extract Coal (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "coal",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_sulfur": {
+      "id": "ext_miner_modular_sulfur",
+      "name": "Extract Sulfur (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "sulfur",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_raw_kyalite": {
+      "id": "ext_miner_modular_raw_kyalite",
+      "name": "Extract Raw Kyalite (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "raw_kyalite",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_aurovite_ore": {
+      "id": "ext_miner_modular_aurovite_ore",
+      "name": "Extract Aurovite Ore (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 3,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "aurovite_ore",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_montanion_ore": {
+      "id": "ext_miner_modular_montanion_ore",
+      "name": "Extract Montanion Ore (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 6,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "montanion_ore",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_uranium": {
+      "id": "ext_miner_modular_uranium",
+      "name": "Extract Uranium (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 8,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "uranium",
+          "amount": 1
+        }
+      ]
+    },
+    "ext_miner_modular_sam": {
+      "id": "ext_miner_modular_sam",
+      "name": "Extract SAM (Modular Miner)",
+      "machineId": "modular_miner",
+      "durationSec": 1,
+      "isAlternate": false,
+      "tier": 9,
+      "inputs": [],
+      "outputs": [
+        {
+          "itemId": "sam",
+          "amount": 1
+        }
+      ]
     }
   },
   "logistics": {

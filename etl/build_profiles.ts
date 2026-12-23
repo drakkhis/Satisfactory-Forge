@@ -84,6 +84,23 @@ interface ExtraRecipeOverride {
   outputs: Array<{ itemName: string; amount: number; form?: ItemForm }>;
 }
 
+interface ExtractorSpecOverride {
+  machineName: string;
+  amountPerSec: number;
+  tier: number;
+  suffix: string;
+}
+
+interface MineableOreOverride {
+  name: string;
+  minTier: number;
+}
+
+interface RecipePatchOverride {
+  inputs?: Array<{ itemName: string; amount: number; form?: ItemForm }>;
+  outputs?: Array<{ itemName: string; amount: number; form?: ItemForm }>;
+}
+
 interface ProfileOverrideFile {
   id: ModProfileId;
   name: string;
@@ -96,8 +113,20 @@ interface ProfileOverrideFile {
   machines: Record<string, MachineOverride>;
   extraRecipes?: ExtraRecipeOverride[];
   /**
+   * Optional profile-specific solid-ore extraction matrix (replaces the Vanilla Miner Mk.1/2/3
+   * default list when provided, e.g. SF+ Modular Miner + composite ores).
+   */
+  oreExtraction?: {
+    miners: ExtractorSpecOverride[];
+    ores: MineableOreOverride[];
+  };
+  /** CSV recipe ClassNames or slugified recipe IDs to exclude during ingestion (e.g. duplicate/orphaned recipes). */
+  excludeRecipes?: string[];
+  /** Targeted I/O corrections for upstream CSV recipe typos, keyed by ClassName or recipe ID. */
+  recipePatches?: Record<string, RecipePatchOverride>;
+  /**
    * Items that are raw resources even though they have input-consuming producers
-   * (structural rules: no producers / all producers input-less / an input-less extraction recipe).
+   * (structural rules: no non-power producers / an input-less extraction recipe).
    */
   rawResources?: string[];
   /** Items that would structurally classify as raw but must NOT be treated as raw. */
@@ -134,8 +163,8 @@ interface GlossaryEntry {
 /**
  * Raw-resource classification is purely structural plus explicit per-profile lists:
  *   - no non-power producers, or
- *   - every producer is input-less, or
- *   - produced by an input-less recipe on an extraction machine,
+ *   - produced by an input-less recipe on an extraction machine (never 0-input powered production
+ *     machines such as Converter),
  *   - OR listed in the override's `rawResources` (and never if listed in `notRawResources`).
  * No name-keyword guessing.
  */
@@ -150,10 +179,21 @@ function classifyEtlRawResource(
   if (explicitNotRaw.has(lower)) return false;
   if (explicitRaw.has(lower)) return true;
   if (producingRecipes.length === 0) return true;
-  if (producingRecipes.every((r) => r.inputs.length === 0)) return true;
   return producingRecipes.some(
     (r) => r.inputs.length === 0 && machines[r.machineId]?.category === 'extraction'
   );
+}
+
+/** Merge duplicate `itemId` entries in a recipe's inputs or outputs by summing their amounts. */
+function mergeRecipeIngredients(
+  list: Array<{ itemId: string; amount: number }>
+): Array<{ itemId: string; amount: number }> {
+  if (list.length <= 1) return list;
+  const merged = new Map<string, number>();
+  for (const entry of list) {
+    merged.set(entry.itemId, (merged.get(entry.itemId) ?? 0) + entry.amount);
+  }
+  return Array.from(merged.entries(), ([itemId, amount]) => ({ itemId, amount }));
 }
 
 /** Generic fallback footprint per category, used only when an override has no explicit `footprint`. */
@@ -670,19 +710,19 @@ function buildProfile(
     return id;
   }
 
-  // First pass: parse Building rows so we know exact mod build costs per machine display name
-  const buildingCostsByLowerName = new Map<string, Array<{ itemId: string; amount: number }>>();
+  // First pass: index raw Building cost tokens without materializing items/icons for unused
+  // decorative/FICSMAS buildings (resolved lazily inside ensureMachine only for real machines).
+  const buildingCostTokensByLowerName = new Map<
+    string,
+    ReturnType<typeof parseIngredientTokens>
+  >();
   for (const row of rows) {
     if (row.RecipeCategory !== 'Building') continue;
     const { displayName, alias } = splitBilingualLabel(row.RecipeName);
     const ingTokens = parseIngredientTokens(row.Ingredients);
-    const cost = ingTokens.map((t) => ({
-      itemId: ensureItem(t.displayName, t.isFluidOrGas, t.alias),
-      amount: t.amount,
-    }));
-    if (cost.length > 0) {
-      buildingCostsByLowerName.set(displayName.toLowerCase(), cost);
-      if (alias) buildingCostsByLowerName.set(alias.toLowerCase(), cost);
+    if (ingTokens.length > 0) {
+      buildingCostTokensByLowerName.set(displayName.toLowerCase(), ingTokens);
+      if (alias) buildingCostTokensByLowerName.set(alias.toLowerCase(), ingTokens);
     }
   }
 
@@ -720,10 +760,17 @@ function buildProfile(
     }
     const aliasList = Array.from(aliasSet);
 
-    let buildCost =
-      buildingCostsByLowerName.get(lower) ??
-      aliasList.map((a) => buildingCostsByLowerName.get(a.toLowerCase())).find(Boolean) ??
-      [];
+    const rawCostTokens =
+      buildingCostTokensByLowerName.get(lower) ??
+      aliasList.map((a) => buildingCostTokensByLowerName.get(a.toLowerCase())).find(Boolean);
+    let buildCost = rawCostTokens
+      ? mergeRecipeIngredients(
+          rawCostTokens.map((t) => ({
+            itemId: ensureItem(t.displayName, t.isFluidOrGas, t.alias),
+            amount: t.amount,
+          }))
+        )
+      : [];
 
     if (buildCost.length === 0 && ov?.buildCost) {
       buildCost = ov.buildCost.map((c) => ({
@@ -765,6 +812,35 @@ function buildProfile(
   }
 
   // Second pass: ingest all production/boiler recipes from CSV
+  const excludedRecipeKeys = new Map<string, string>();
+  for (const rawKey of override.excludeRecipes ?? []) {
+    excludedRecipeKeys.set(rawKey.toLowerCase(), rawKey);
+  }
+  const matchedExcludeKeys = new Set<string>();
+
+  const recipePatchMap = new Map<string, { rawKey: string; patch: RecipePatchOverride }>();
+  for (const [rawKey, patch] of Object.entries(override.recipePatches ?? {})) {
+    recipePatchMap.set(rawKey.toLowerCase(), { rawKey, patch });
+  }
+  const matchedPatchKeys = new Set<string>();
+
+  const resolveOverrideIngredients = (
+    list: Array<{ itemName: string; amount: number; form?: ItemForm }>
+  ) =>
+    mergeRecipeIngredients(
+      list.map((entry) => {
+        const existing = itemIdByLowerName.get(entry.itemName.toLowerCase());
+        const isFluidOrGas =
+          entry.form === 'fluid' ||
+          entry.form === 'gas' ||
+          (existing ? items[existing].form !== 'solid' : false);
+        return {
+          itemId: ensureItem(entry.itemName, isFluidOrGas, undefined, entry.form, false),
+          amount: entry.amount,
+        };
+      })
+    );
+
   for (const row of rows) {
     if (row.RecipeCategory === 'Building' || row.RecipeCategory === 'FICSMAS') continue;
     const producer = pickPrimaryProducer(row.ProducedIn);
@@ -773,21 +849,49 @@ function buildProfile(
     const durationSec = Number(row.CraftTimeSeconds);
     if (!Number.isFinite(durationSec) || durationSec <= 0) continue;
 
+    const { displayName, alias } = splitBilingualLabel(row.RecipeName);
+    const baseId = row.ClassName ? slugify(row.ClassName) : slugify(displayName);
+
+    const classKey = (row.ClassName || '').toLowerCase();
+    const idKey = baseId.toLowerCase();
+    if (excludedRecipeKeys.has(classKey)) {
+      matchedExcludeKeys.add(classKey);
+      continue;
+    }
+    if (excludedRecipeKeys.has(idKey)) {
+      matchedExcludeKeys.add(idKey);
+      continue;
+    }
+
     const machineId = ensureMachine(producer.displayName, producer.alias);
     const inTokens = parseIngredientTokens(row.Ingredients);
     const outTokens = parseIngredientTokens(row.Products);
     if (inTokens.length === 0 && outTokens.length === 0) continue;
 
-    const inputs = inTokens.map((t) => ({
-      itemId: ensureItem(t.displayName, t.isFluidOrGas, t.alias),
-      amount: t.amount,
-    }));
-    const outputs = outTokens.map((t) => ({
-      itemId: ensureItem(t.displayName, t.isFluidOrGas, t.alias),
-      amount: t.amount,
-    }));
+    let inputs = mergeRecipeIngredients(
+      inTokens.map((t) => ({
+        itemId: ensureItem(t.displayName, t.isFluidOrGas, t.alias),
+        amount: t.amount,
+      }))
+    );
+    let outputs = mergeRecipeIngredients(
+      outTokens.map((t) => ({
+        itemId: ensureItem(t.displayName, t.isFluidOrGas, t.alias),
+        amount: t.amount,
+      }))
+    );
 
-    const { displayName, alias } = splitBilingualLabel(row.RecipeName);
+    const patchEntry = recipePatchMap.get(classKey) ?? recipePatchMap.get(idKey);
+    if (patchEntry) {
+      matchedPatchKeys.add(recipePatchMap.has(classKey) ? classKey : idKey);
+      if (patchEntry.patch.inputs) {
+        inputs = resolveOverrideIngredients(patchEntry.patch.inputs);
+      }
+      if (patchEntry.patch.outputs) {
+        outputs = resolveOverrideIngredients(patchEntry.patch.outputs);
+      }
+    }
+
     // MAM unlocks Compacted Coal & Polyester Fabric have "Alternate_" in internal class name
     // in Satisfactory 1.0+, but IsAlternate=False in en-US.json. Keep consistent across all profiles!
     const isMamNonAlt =
@@ -799,7 +903,6 @@ function buildProfile(
         row.RecipeCategory === 'Alternate' ||
         displayName.startsWith('Alternate:'));
 
-    const baseId = row.ClassName ? slugify(row.ClassName) : slugify(displayName);
     let recipeId = baseId;
     let dup = 2;
     while (recipes[recipeId]) {
@@ -831,31 +934,26 @@ function buildProfile(
     };
   }
 
+  for (const [k, rawKey] of excludedRecipeKeys) {
+    if (!matchedExcludeKeys.has(k)) {
+      throw new Error(
+        `[${override.id}] ${overrideFile} excludeRecipes entry "${rawKey}" did not match any CSV recipe`
+      );
+    }
+  }
+  for (const [k, { rawKey }] of recipePatchMap) {
+    if (!matchedPatchKeys.has(k)) {
+      throw new Error(
+        `[${override.id}] ${overrideFile} recipePatches entry "${rawKey}" did not match any CSV recipe`
+      );
+    }
+  }
+
   // Third pass: ingest extra recipes from overrides (Generators, Steam Turbines, Boilers, Extractors)
   for (const extra of override.extraRecipes ?? []) {
     const machineId = ensureMachine(extra.machineName);
-    const inputs = extra.inputs.map((inp) => {
-      const existing = itemIdByLowerName.get(inp.itemName.toLowerCase());
-      const isFluidOrGas =
-        inp.form === 'fluid' ||
-        inp.form === 'gas' ||
-        (existing ? items[existing].form !== 'solid' : false);
-      return {
-        itemId: ensureItem(inp.itemName, isFluidOrGas, undefined, inp.form, false),
-        amount: inp.amount,
-      };
-    });
-    const outputs = extra.outputs.map((out) => {
-      const existing = itemIdByLowerName.get(out.itemName.toLowerCase());
-      const isFluidOrGas =
-        out.form === 'fluid' ||
-        out.form === 'gas' ||
-        (existing ? items[existing].form !== 'solid' : false);
-      return {
-        itemId: ensureItem(out.itemName, isFluidOrGas, undefined, out.form, false),
-        amount: out.amount,
-      };
-    });
+    const inputs = resolveOverrideIngredients(extra.inputs);
+    const outputs = resolveOverrideIngredients(extra.outputs);
 
     recipes[extra.id] = {
       id: extra.id,
@@ -897,7 +995,7 @@ function buildProfile(
     return undefined;
   };
 
-  const MINEABLE_SOLID_ORES: Array<{ name: string; minTier: number }> = [
+  const DEFAULT_MINEABLE_SOLID_ORES: MineableOreOverride[] = [
     { name: 'Iron Ore', minTier: 0 },
     { name: 'Copper Ore', minTier: 0 },
     { name: 'Limestone', minTier: 0 },
@@ -909,18 +1007,36 @@ function buildProfile(
     { name: 'Uranium', minTier: 8 },
     { name: 'SAM', minTier: 3 },
   ];
-  const MINER_SPECS: Array<{ machineName: string; amountPerSec: number; tier: number; suffix: string }> = [
+  const DEFAULT_MINER_SPECS: ExtractorSpecOverride[] = [
     { machineName: 'Miner Mk.1', amountPerSec: 1, tier: 0, suffix: 'mk1' },
     { machineName: 'Miner Mk.2', amountPerSec: 2, tier: 4, suffix: 'mk2' },
     { machineName: 'Miner Mk.3', amountPerSec: 4, tier: 8, suffix: 'mk3' },
   ];
-  for (const spec of MINER_SPECS) {
+  const mineableOres = override.oreExtraction?.ores ?? DEFAULT_MINEABLE_SOLID_ORES;
+  const minerSpecs = override.oreExtraction?.miners ?? DEFAULT_MINER_SPECS;
+  const hasExplicitOreExtraction = Boolean(override.oreExtraction);
+
+  for (const spec of minerSpecs) {
     const mId = findMachineByNameOrAlias(spec.machineName);
-    if (!mId) continue;
+    if (!mId) {
+      if (hasExplicitOreExtraction) {
+        throw new Error(
+          `[${override.id}] ${overrideFile} oreExtraction references unknown miner "${spec.machineName}"`
+        );
+      }
+      continue;
+    }
     const machDisplay = machines[mId].name;
-    for (const ore of MINEABLE_SOLID_ORES) {
+    for (const ore of mineableOres) {
       const oreId = findItemByNameOrAlias(ore.name);
-      if (!oreId) continue;
+      if (!oreId) {
+        if (hasExplicitOreExtraction) {
+          throw new Error(
+            `[${override.id}] ${overrideFile} oreExtraction references unknown ore "${ore.name}"`
+          );
+        }
+        continue;
+      }
       const alreadyHas = Object.values(recipes).some(
         (r) =>
           r.machineId === mId &&
@@ -1026,15 +1142,59 @@ function buildProfile(
     );
   }
 
-  // Normalize Hard-Drive Alternate recipe tiers so alternates never falsely unlock at Tier 0
-  // before their producing machine, primary output's standard recipe, or non-raw ingredients!
-  const minMachineTier = new Map<string, number>();
-  const minStdItemTier = new Map<string, number>();
-  const minStdPrimaryItemTier = new Map<string, number>();
-  for (const r of Object.values(recipes)) {
-    if (r.isAlternate) continue;
+  // Propagate effective dependency tiers across ALL non-power recipes (fixes MAM Tier-3 stamping
+  // on late-game chains like Rocket Fuel, Radio Control Unit, Alien Power Matrix, and FaxIT Disks,
+  // while keeping Hard-Drive Alternates >= their machine, primary standard output, and inputs).
+  const nonPowerRecipes = Object.values(recipes).filter((r) => {
     const mach = machines[r.machineId];
-    if (!mach || mach.category === 'power') continue;
+    return Boolean(mach && mach.category !== 'power');
+  });
+  const stdNonPowerRecipes = nonPowerRecipes.filter((r) => !r.isAlternate);
+  const altNonPowerRecipes = nonPowerRecipes.filter((r) => r.isAlternate);
+
+  // Phase 1: Bellman-Ford fixpoint over standard (non-alternate) recipes so multi-hop MAM chains
+  // converge to `max(recipe.tier, max(minTier(input)))` without cycle divergence.
+  const minStdItemTier = new Map<string, number>();
+  for (const item of Object.values(items)) {
+    if (item.isRawResource) {
+      minStdItemTier.set(item.id, 0);
+    }
+  }
+  for (let pass = 0; pass < stdNonPowerRecipes.length + 2; pass++) {
+    let changed = false;
+    for (const r of stdNonPowerRecipes) {
+      if (r.inputs.some((inp) => !minStdItemTier.has(inp.itemId))) continue;
+      let inputFloor = 0;
+      for (const inp of r.inputs) {
+        const t = minStdItemTier.get(inp.itemId)!;
+        if (t > inputFloor) inputFloor = t;
+      }
+      const effTier = Math.max(r.tier, inputFloor);
+      for (const out of r.outputs) {
+        const prev = minStdItemTier.get(out.itemId);
+        if (prev === undefined || effTier < prev) {
+          minStdItemTier.set(out.itemId, effTier);
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  for (const r of stdNonPowerRecipes) {
+    let inputFloor = 0;
+    for (const inp of r.inputs) {
+      const t = minStdItemTier.get(inp.itemId);
+      if (t !== undefined && t > inputFloor) inputFloor = t;
+    }
+    r.tier = Math.max(r.tier, inputFloor);
+  }
+
+  // Phase 2: Clamp Hard-Drive Alternates to >= machine tier & primary standard output tier, then
+  // run an all-recipes fixpoint so alternates (and standard packagers of alt-only fluids) also
+  // satisfy `r.tier >= max(minTier(input))`.
+  const minMachineTier = new Map<string, number>();
+  const minStdPrimaryItemTier = new Map<string, number>();
+  for (const r of stdNonPowerRecipes) {
     const prevM = minMachineTier.get(r.machineId);
     if (prevM === undefined || r.tier < prevM) {
       minMachineTier.set(r.machineId, r.tier);
@@ -1046,26 +1206,60 @@ function buildProfile(
         minStdPrimaryItemTier.set(primaryOut.itemId, r.tier);
       }
     }
-    for (const o of r.outputs) {
-      const prevI = minStdItemTier.get(o.itemId);
-      if (prevI === undefined || r.tier < prevI) {
-        minStdItemTier.set(o.itemId, r.tier);
-      }
-    }
   }
-  for (const r of Object.values(recipes)) {
-    if (!r.isAlternate) continue;
+  for (const r of altNonPowerRecipes) {
     const machineFloor = minMachineTier.get(r.machineId) ?? 0;
     const primaryId = r.outputs[0]?.itemId ?? '';
     const primaryOutFloor =
       minStdPrimaryItemTier.get(primaryId) ?? minStdItemTier.get(primaryId) ?? 0;
+    r.tier = Math.max(r.tier, machineFloor, primaryOutFloor);
+  }
+
+  const minAllItemTier = new Map<string, number>(minStdItemTier);
+  for (let pass = 0; pass < nonPowerRecipes.length + 2; pass++) {
+    let changed = false;
+    for (const r of nonPowerRecipes) {
+      if (r.inputs.some((inp) => !minAllItemTier.has(inp.itemId))) continue;
+      let inputFloor = 0;
+      for (const inp of r.inputs) {
+        const t = minAllItemTier.get(inp.itemId)!;
+        if (t > inputFloor) inputFloor = t;
+      }
+      const effTier = Math.max(r.tier, inputFloor);
+      for (const out of r.outputs) {
+        const prev = minAllItemTier.get(out.itemId);
+        if (prev === undefined || effTier < prev) {
+          minAllItemTier.set(out.itemId, effTier);
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  for (const r of nonPowerRecipes) {
     let inputFloor = 0;
     for (const inp of r.inputs) {
-      if (items[inp.itemId]?.isRawResource) continue;
-      const t = minStdItemTier.get(inp.itemId) ?? 0;
-      if (t > inputFloor) inputFloor = t;
+      const t = r.isAlternate
+        ? minAllItemTier.get(inp.itemId)
+        : (minStdItemTier.get(inp.itemId) ?? minAllItemTier.get(inp.itemId));
+      if (t !== undefined && t > inputFloor) inputFloor = t;
     }
-    r.tier = Math.max(r.tier, machineFloor, primaryOutFloor, inputFloor);
+    r.tier = Math.max(r.tier, inputFloor);
+  }
+  // Re-assert minAlt >= minStd in case a standard recipe with an alt-only input was raised above.
+  for (const r of stdNonPowerRecipes) {
+    const primaryOut = r.outputs[0];
+    if (primaryOut) {
+      const prevP = minStdPrimaryItemTier.get(primaryOut.itemId);
+      if (prevP === undefined || r.tier < prevP) {
+        minStdPrimaryItemTier.set(primaryOut.itemId, r.tier);
+      }
+    }
+  }
+  for (const r of altNonPowerRecipes) {
+    const primaryId = r.outputs[0]?.itemId ?? '';
+    const primaryOutFloor = minStdPrimaryItemTier.get(primaryId) ?? 0;
+    if (primaryOutFloor > r.tier) r.tier = primaryOutFloor;
   }
 
   // Referential integrity check (fail fast if anything is dangling)
@@ -1099,6 +1293,24 @@ function buildProfile(
   };
 
   if (!opts.skipWrite) {
+    // Prune orphaned icons under public/<bucket>/<id>/icons/ not referenced by any final item or machine
+    const keepIcons = new Set(
+      [...Object.values(items), ...Object.values(machines)]
+        .map((r) => (r.icon ? path.basename(r.icon) : ''))
+        .filter(Boolean)
+    );
+    let prunedIcons = 0;
+    if (fs.existsSync(iconsDir)) {
+      for (const file of fs.readdirSync(iconsDir)) {
+        if (!keepIcons.has(file)) {
+          fs.rmSync(path.join(iconsDir, file));
+          prunedIcons++;
+        }
+      }
+    }
+    if (prunedIcons > 0) {
+      console.log(`  Pruned ${prunedIcons} orphaned icon(s) from public/${bucket}/${override.id}/icons/`);
+    }
     fs.writeFileSync(path.join(profileDir, 'profile.json'), JSON.stringify(profile, null, 2), 'utf-8');
   }
   return profile;

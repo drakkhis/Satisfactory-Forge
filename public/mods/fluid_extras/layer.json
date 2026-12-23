@@ -133,7 +133,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "ionized_fuel",
@@ -253,7 +253,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "rocket_fuel",
@@ -421,7 +421,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 3,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "packaged_ionized_fuel",
@@ -541,7 +541,7 @@
       "machineId": "a_i_fluid_packer",
       "durationSec": 1,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "packaged_rocket_fuel",

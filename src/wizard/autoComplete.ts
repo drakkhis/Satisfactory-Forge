@@ -77,7 +77,9 @@ function isNaturalRawResource(profile: ModProfile, itemId: string): boolean {
     return r.outputs.some((o) => o.itemId === itemId);
   });
   if (producers.length === 0) return true;
-  return producers.every((r) => r.inputs.length === 0);
+  return producers.every(
+    (r) => r.inputs.length === 0 && profile.machines[r.machineId]?.category === 'extraction'
+  );
 }
 
 function isLogisticsNode(node: FactoryNode): boolean {

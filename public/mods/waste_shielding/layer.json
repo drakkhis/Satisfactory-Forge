@@ -490,7 +490,7 @@
       "machineId": "assembler",
       "durationSec": 30,
       "isAlternate": true,
-      "tier": 6,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "lead_sheet",
@@ -734,7 +734,7 @@
       "machineId": "assembler",
       "durationSec": 12,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "lead_ingot",
@@ -1038,7 +1038,7 @@
       "machineId": "assembler",
       "durationSec": 15,
       "isAlternate": true,
-      "tier": 5,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "lead_sheet",
@@ -1190,7 +1190,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 96,
       "isAlternate": false,
-      "tier": 7,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "shielded_waste",

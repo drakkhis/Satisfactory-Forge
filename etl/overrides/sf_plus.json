@@ -29,7 +29,62 @@
       { "id": "pipe_mk3", "name": "Pipeline Mk.3", "ratePerMin": 1200 }
     ]
   },
-  "rawResources": ["Aurovite Ore", "Callanite Ore", "Coal", "Crushed Bauxite", "Kerr Crystal", "Larrussite Ore", "Leaves", "Montanion Ore", "Mycelia", "Nitrogen Gas", "Non-Fissile Uranium", "Poled Kerr Crystal", "Purified Crude Oil", "Quartz Crystal", "SAM", "Salt", "Sulfur", "Uranium", "Uranium Chloride"],
+  "rawResources": ["Leaves", "Mycelia"],
+  "excludeRecipes": [
+    "Recipe_Packaged_Gas_Steam_Hot_C",
+    "Recipe_UnPackaged_Gas_Steam_Hot_C",
+    "Recipe_Packaged_LiquidRawSludge_C",
+    "Recipe_UnPackaged_LiquidRawSludge_C"
+  ],
+  "recipePatches": {
+    "Recipe_Packaged_CausticSoda_C": {
+      "inputs": [
+        { "itemName": "Empty Canister", "amount": 1 },
+        { "itemName": "Caustic Soda", "amount": 2, "form": "fluid" }
+      ]
+    },
+    "Recipe_Packaged_CoolingWater_C": {
+      "inputs": [
+        { "itemName": "Empty Cryo Tank", "amount": 1 },
+        { "itemName": "Coolant", "amount": 2, "form": "fluid" }
+      ]
+    },
+    "Recipe_Packaged_Gas_CarbonDioxide_C": {
+      "inputs": [
+        { "itemName": "Empty Fluid Tank", "amount": 1 },
+        { "itemName": "Flue Gas", "amount": 4, "form": "gas" }
+      ]
+    },
+    "Recipe_Packaged_LiquidHydrochloricAcid_2_C": {
+      "inputs": [
+        { "itemName": "Empty Canister", "amount": 1 },
+        { "itemName": "Muriatic Acid", "amount": 2, "form": "fluid" }
+      ]
+    },
+    "Recipe_Packaged_Gas_Titantetrachlorid_C": {
+      "inputs": [
+        { "itemName": "Empty Fluid Tank", "amount": 1 },
+        { "itemName": "TiCl Gas", "amount": 4, "form": "gas" }
+      ]
+    }
+  },
+  "oreExtraction": {
+    "miners": [
+      { "machineName": "Modular Miner", "amountPerSec": 1, "tier": 0, "suffix": "modular" }
+    ],
+    "ores": [
+      { "name": "Siterite Ore", "minTier": 0 },
+      { "name": "Larrussite Ore", "minTier": 0 },
+      { "name": "Callanite Ore", "minTier": 0 },
+      { "name": "Coal", "minTier": 3 },
+      { "name": "Sulfur", "minTier": 3 },
+      { "name": "Raw Kyalite", "minTier": 3 },
+      { "name": "Aurovite Ore", "minTier": 3 },
+      { "name": "Montanion Ore", "minTier": 6 },
+      { "name": "Uranium", "minTier": 8 },
+      { "name": "SAM", "minTier": 9 }
+    ]
+  },
   "itemForms": {
     "Air": "gas",
     "Algal Mass": "fluid",
@@ -57,7 +112,6 @@
     "Natural Gas": "gas",
     "Nutrient Mixture": "fluid",
     "Purified Crude Oil": "fluid",
-    "Raw Sludge": "fluid",
     "Slug Slime": "fluid",
     "Solder": "fluid",
     "Sour Gas": "gas",
@@ -107,6 +161,7 @@
     "Water Extractor": { "category": "extraction", "powerMW": 20, "somersloopSlots": 0, "footprint": { "widthM": 20, "lengthM": 20, "heightM": 26 } },
     "Mini Water Extractor": { "category": "extraction", "powerMW": 8, "somersloopSlots": 0, "footprint": { "widthM": 8, "lengthM": 8, "heightM": 10 } },
     "Oil Extractor": { "category": "extraction", "supportsPurity": true, "powerMW": 40, "somersloopSlots": 0, "footprint": { "widthM": 10, "lengthM": 16, "heightM": 20 } },
+    "Resource Well Pressurizer": { "category": "extraction", "supportsPurity": true, "powerMW": 150, "somersloopSlots": 0, "footprint": { "widthM": 20, "lengthM": 20, "heightM": 28 } },
     "Air Collector": { "category": "extraction", "powerMW": 15, "somersloopSlots": 0, "footprint": { "widthM": 12, "lengthM": 12, "heightM": 16 } },
     "Algal Mass Extractor": { "category": "extraction", "powerMW": 12, "somersloopSlots": 0, "footprint": { "widthM": 12, "lengthM": 14, "heightM": 10 } },
     "Modular Miner": { "category": "extraction", "supportsPurity": true, "powerMW": 10, "somersloopSlots": 0, "footprint": { "widthM": 8, "lengthM": 14, "heightM": 18 } },
@@ -215,34 +270,34 @@
       "outputs": [{ "itemName": "Air", "amount": 2, "form": "gas" }]
     },
     {
+      "id": "sf_ext_toxic_air",
+      "name": "Collect Toxic Air (Air Collector)",
+      "machineName": "Air Collector",
+      "durationSec": 1,
+      "tier": 3,
+      "isAlternate": false,
+      "inputs": [],
+      "outputs": [{ "itemName": "Toxic Air", "amount": 2, "form": "gas" }]
+    },
+    {
       "id": "sf_ext_algal",
-      "name": "Extract Bio Water (Algal Mass Extractor)",
+      "name": "Extract Algal Mass (Algal Mass Extractor)",
       "machineName": "Algal Mass Extractor",
       "durationSec": 1,
       "tier": 2,
       "isAlternate": false,
       "inputs": [],
-      "outputs": [{ "itemName": "Bio Water", "amount": 1.5, "form": "fluid" }]
+      "outputs": [{ "itemName": "Algal Mass", "amount": 1.5, "form": "fluid" }]
     },
     {
-      "id": "sf_ext_modular_iron",
-      "name": "Mine Iron Ore (Modular Miner)",
-      "machineName": "Modular Miner",
+      "id": "sf_ext_well_nitrogen",
+      "name": "Extract Nitrogen Gas (Resource Well Pressurizer)",
+      "machineName": "Resource Well Pressurizer",
       "durationSec": 1,
-      "tier": 0,
+      "tier": 7,
       "isAlternate": false,
       "inputs": [],
-      "outputs": [{ "itemName": "Iron Ore", "amount": 1 }]
-    },
-    {
-      "id": "sf_ext_modular_copper",
-      "name": "Mine Copper Ore (Modular Miner)",
-      "machineName": "Modular Miner",
-      "durationSec": 1,
-      "tier": 0,
-      "isAlternate": false,
-      "inputs": [],
-      "outputs": [{ "itemName": "Copper Ore", "amount": 1 }]
+      "outputs": [{ "itemName": "Nitrogen Gas", "amount": 3, "form": "gas" }]
     },
     {
       "id": "sf_ext_oil",

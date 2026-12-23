@@ -10,8 +10,9 @@ import type {
   SourceNode,
   SplitterNode,
 } from '../types/graph';
-import type { ModProfile, ProfileItem, ProfileRecipe } from '../types/profile';
+import type { ModProfile, ProfileItem, ProfileMachine, ProfileRecipe } from '../types/profile';
 import { getHighsInstance } from '../solver/highsLoader';
+import { computeTarjanSccs } from '../solver/tarjan';
 import type { PlannerConstraints } from '../types/plannerConstraints';
 
 export type WizardPlanMode = 'target_output' | 'maximize_output';
@@ -77,13 +78,17 @@ export interface RelevantRawResource {
 function isNaturalRawItem(
   item: ProfileItem,
   producingRecipes: ProfileRecipe[],
-  allProfileProducers?: ProfileRecipe[]
+  allProfileProducers?: ProfileRecipe[],
+  machines?: Record<string, ProfileMachine>
 ): boolean {
   if (item.isRawResource) return true;
   const sourceProds = allProfileProducers ?? producingRecipes;
   if (sourceProds.length === 0) return true;
-  // Extractor-only recipes (0 inputs) mean the item is a natural raw resource
-  return sourceProds.every((r) => r.inputs.length === 0);
+  // Only input-less recipes on extraction machines (never 0-input powered production machines
+  // like Converter) classify an item as a natural raw resource.
+  return sourceProds.every(
+    (r) => r.inputs.length === 0 && (!machines || machines[r.machineId]?.category === 'extraction')
+  );
 }
 
 function buildAllProfileProducers(profile: ModProfile): Map<string, ProfileRecipe[]> {
@@ -108,6 +113,37 @@ function fmtCoeff(n: number): string {
 
 function roundRate(n: number): number {
   return Math.round(n * 10000) / 10000;
+}
+
+/**
+ * High-precision rounding matching `fmtCoeff` (8 decimals) and preserving 6 significant
+ * figures for micro-scale values (< 1e-4) so fractional machine counts and loop feeds never
+ * drift past solver headroom tolerances or truncate to 0.
+ */
+function roundExact(n: number): number {
+  if (!Number.isFinite(n) || n === 0) return 0;
+  if (Math.abs(n) >= 1e-4) return Math.round(n * 1e8) / 1e8;
+  return Number(n.toPrecision(6));
+}
+
+function getMaxRecipeRatePerMin(recipe: ProfileRecipe): number {
+  if (recipe.durationSec <= 0) return 0;
+  const inTotals = new Map<string, number>();
+  for (const inp of recipe.inputs) {
+    inTotals.set(inp.itemId, (inTotals.get(inp.itemId) ?? 0) + inp.amount);
+  }
+  const outTotals = new Map<string, number>();
+  for (const out of recipe.outputs) {
+    outTotals.set(out.itemId, (outTotals.get(out.itemId) ?? 0) + out.amount);
+  }
+  let maxAmount = 0;
+  for (const amt of inTotals.values()) {
+    if (amt > maxAmount) maxAmount = amt;
+  }
+  for (const amt of outTotals.values()) {
+    if (amt > maxAmount) maxAmount = amt;
+  }
+  return (maxAmount / recipe.durationSec) * 60;
 }
 
 let wizSeq = 1;
@@ -145,8 +181,14 @@ function buildEligibleProducers(
     if (preferredSet.has(r.id)) return true;
     if (r.tier > effectiveMaxTier) return false;
     if (!allowAlternates && r.isAlternate) return false;
-    // Skip zero-input recipes for non-target raw harvesting if raw source handles it cleanly
-    if (r.inputs.length === 0 && !r.outputs.some((o) => targetItemIds.has(o.itemId))) {
+    // Skip zero-input extraction recipes for non-target raw harvesting if raw source handles it cleanly.
+    // Keep zero-input powered production recipes (e.g. Converter -> Excited Photonic Matter) so their
+    // machine count and power draw are accurately modeled.
+    if (
+      r.inputs.length === 0 &&
+      machine.category === 'extraction' &&
+      !r.outputs.some((o) => targetItemIds.has(o.itemId))
+    ) {
       return false;
     }
     return true;
@@ -172,6 +214,10 @@ function collectReachableChain(
 ): { relevantItems: Set<string>; relevantRecipes: Map<string, ProfileRecipe> } {
   const targetSet = new Set(targetItemIds);
   const relevantItems = new Set<string>(targetItemIds);
+  // Track items whose producers have been queued for expansion separately from
+  // `relevantItems`, so an item first seen only as a recipe byproduct output is
+  // still expanded if another recipe later consumes it as an input.
+  const expandedItems = new Set<string>(targetItemIds);
   const relevantRecipes = new Map<string, ProfileRecipe>();
   const queue: string[] = [...targetItemIds];
 
@@ -184,7 +230,7 @@ function collectReachableChain(
     if (
       !targetSet.has(itemId) &&
       item &&
-      (rawOverrideSet.has(itemId) || isNaturalRawItem(item, prods))
+      (rawOverrideSet.has(itemId) || isNaturalRawItem(item, prods, undefined, profile.machines))
     ) {
       continue;
     }
@@ -199,8 +245,9 @@ function collectReachableChain(
       if (relevantRecipes.has(r.id)) continue;
       relevantRecipes.set(r.id, r);
       for (const inp of r.inputs) {
-        if (!relevantItems.has(inp.itemId)) {
-          relevantItems.add(inp.itemId);
+        relevantItems.add(inp.itemId);
+        if (!expandedItems.has(inp.itemId)) {
+          expandedItems.add(inp.itemId);
           queue.push(inp.itemId);
         }
       }
@@ -230,6 +277,7 @@ export function getRelevantRawResourcesForTargets(
   const targetSet = new Set(validTargets);
   const preferredSet = new Set(Object.values(preferredRecipeByItem ?? {}).filter(Boolean));
   const emptyOverrides = new Set<string>();
+  const allProfileProducers = buildAllProfileProducers(profile);
 
   const extractRawIds = (allowAlts: boolean): string[] => {
     const { producersByItem } = buildEligibleProducers(
@@ -252,7 +300,8 @@ export function getRelevantRawResourcesForTargets(
       const item = profile.items[itemId];
       if (!item) continue;
       const prods = producersByItem.get(itemId) ?? [];
-      if (isNaturalRawItem(item, prods)) {
+      const allProds = allProfileProducers.get(itemId) ?? [];
+      if (isNaturalRawItem(item, prods, allProds, profile.machines)) {
         rawIds.push(itemId);
       }
     }
@@ -312,7 +361,11 @@ function normalizeTargetOutputs(profile: ModProfile, req: WizardPlanRequest): Wi
     if (!entry.itemId || !profile.items[entry.itemId]) {
       throw new Error(`Target item "${entry.itemId}" does not exist in profile "${profile.id}".`);
     }
-    const rate = Math.max(0.01, Number(entry.ratePerMin) || 0.01);
+    const rate = Number(entry.ratePerMin);
+    if (!Number.isFinite(rate) || rate <= 0) {
+      const itemName = profile.items[entry.itemId]?.name ?? entry.itemId;
+      throw new Error(`Target rate for "${itemName}" must be greater than 0.`);
+    }
     merged.set(entry.itemId, (merged.get(entry.itemId) ?? 0) + rate);
   }
   if (merged.size === 0) {
@@ -504,7 +557,8 @@ export async function planProductionChain(
     const allProds = allProfileProducers.get(itemId) ?? [];
     const isRaw =
       !targetSet.has(itemId) &&
-      (rawOverrideSet.has(itemId) || (item ? isNaturalRawItem(item, prods, allProds) : true));
+      (rawOverrideSet.has(itemId) ||
+        (item ? isNaturalRawItem(item, prods, allProds, profile.machines) : true));
 
     const budget = validBudgets.get(itemId);
     if (bannedSet.has(itemId)) {
@@ -514,19 +568,14 @@ export async function planProductionChain(
     } else if (strictBudget) {
       // Strictly disallow unlisted raw resources or conjured intermediates
       bounds.push(` 0 <= ${rv} <= 0`);
-    } else if (mode === 'maximize_output' || validBudgets.size > 0 || bannedSet.size > 0) {
-      if (isRaw) {
-        bounds.push(` 0 <= ${rv}`);
-      } else {
-        // Disallow conjuring target items or unbudgeted craftable intermediates out of thin air
-        bounds.push(` 0 <= ${rv} <= 0`);
-      }
-    } else {
+    } else if (isRaw) {
       bounds.push(` 0 <= ${rv}`);
+    } else {
+      // Disallow conjuring target items or unbudgeted/locked craftable intermediates out of thin air
+      bounds.push(` 0 <= ${rv} <= 0`);
     }
     bounds.push(` 0 <= ${ev}`);
 
-    // Natural raw resources cost 15; forcing import of a craftable item costs 100000 (fallback only!)
     const rawWeight = isRaw ? 15 : 100000;
     objTerms.push(`+ ${fmtCoeff(rawWeight)} ${rv}`);
     objTerms.push(`+ 0.5 ${ev}`);
@@ -607,7 +656,7 @@ export async function planProductionChain(
           const item = profile.items[id];
           const prods = producersByItem.get(id) ?? [];
           const allProds = allProfileProducers.get(id) ?? [];
-          return Boolean(item && isNaturalRawItem(item, prods, allProds));
+          return Boolean(item && isNaturalRawItem(item, prods, allProds, profile.machines));
         })
         .slice(0, 3)
         .map((id) => profile.items[id]?.name ?? id);
@@ -654,11 +703,10 @@ export async function planProductionChain(
       );
     }
 
-    // Tiny feasibility margin keeps Pass 2 numerically robust while preserving exact 4-decimal outputs
     const eps = Math.min(1e-6, maxScale * 1e-7);
     const safeScale = Math.max(0, maxScale - eps);
     for (const t of targets) {
-      achievedRateByItem.set(t.itemId, roundRate(maxScale * t.ratePerMin));
+      achievedRateByItem.set(t.itemId, roundExact(maxScale * t.ratePerMin));
       pass2RhsByItem.set(t.itemId, safeScale * t.ratePerMin);
     }
   }
@@ -730,19 +778,125 @@ export async function planProductionChain(
         }
       }
     }
+    const lockedIntermediates = itemList.filter((id) => {
+      if (targetSet.has(id) || rawOverrideSet.has(id) || bannedSet.has(id)) return false;
+      const item = profile.items[id];
+      const allProds = allProfileProducers.get(id) ?? [];
+      if (!item || isNaturalRawItem(item, [], allProds, profile.machines)) return false;
+      return (producersByItem.get(id) ?? []).length === 0 && allProds.length > 0;
+    });
+    if (lockedIntermediates.length > 0) {
+      const details = lockedIntermediates.slice(0, 3).map((id) => {
+        const name = profile.items[id]?.name ?? id;
+        const allProds = allProfileProducers.get(id) ?? [];
+        const stdProds = allProds.filter((r) => !r.isAlternate);
+        const minTier = Math.min(
+          ...(stdProds.length > 0 ? stdProds : allProds).map((r) => r.tier)
+        );
+        if (minTier > effectiveMaxTier) {
+          return `"${name}" (requires Tier ${minTier})`;
+        }
+        if (!req.allowAlternates && stdProds.length === 0) {
+          return `"${name}" (requires Alternate recipes)`;
+        }
+        return `"${name}"`;
+      });
+      throw new Error(
+        `Cannot plan "${targetSummaryLabel}" because required intermediate(s) have no unlocked recipes: ${details.join(', ')}.`
+      );
+    }
     throw new Error(
       `Unable to plan a feasible production chain for "${targetSummaryLabel}" (solver status: ${solution.Status}).`
     );
   }
 
-  // Extract active recipes, raw inputs, and excess byproducts
+  // Extract active recipes, raw inputs, and excess byproducts using flow-aware thresholds so
+  // micro-scale sub-chain machines are never truncated while degenerate HiGHS primal noise is ignored.
   const noUnderclock = Boolean(req.constraints?.noUnderclocking);
-  const activeRecipes: Array<{ recipe: ProfileRecipe; machineCount: number }> = [];
+  const minTargetRate = Math.min(...targets.map((t) => achievedRateByItem.get(t.itemId) ?? t.ratePerMin));
+  const flowEps = Math.min(1e-6, Math.max(1e-8, minTargetRate * 1e-7));
+  const machinePrimalEps = 1e-9;
+
+  const recipePrimalById = new Map<string, number>();
   for (const r of recipeList) {
     const col = solution.Columns?.[recipeVar.get(r.id)!];
     const val = col && 'Primal' in col ? col.Primal : 0;
-    if (val > 1e-4) {
-      const machineCount = noUnderclock ? Math.max(1, Math.ceil(val - 1e-5)) : roundRate(val);
+    recipePrimalById.set(r.id, val > 0 && Number.isFinite(val) ? val : 0);
+  }
+  const rawPrimalByItem = new Map<string, number>();
+  const excessPrimalByItem = new Map<string, number>();
+  for (const itemId of itemList) {
+    const rCol = solution.Columns?.[rawVar.get(itemId)!];
+    const rVal = rCol && 'Primal' in rCol ? rCol.Primal : 0;
+    rawPrimalByItem.set(itemId, rVal > 0 && Number.isFinite(rVal) ? rVal : 0);
+
+    const eCol = solution.Columns?.[excessVar.get(itemId)!];
+    const eVal = eCol && 'Primal' in eCol ? eCol.Primal : 0;
+    excessPrimalByItem.set(itemId, eVal > 0 && Number.isFinite(eVal) ? eVal : 0);
+  }
+
+  const keptRecipeIds = new Set<string>();
+  for (const r of recipeList) {
+    const val = recipePrimalById.get(r.id) ?? 0;
+    if (val > machinePrimalEps && val * getMaxRecipeRatePerMin(r) > flowEps) {
+      keptRecipeIds.add(r.id);
+    }
+  }
+  const keptRawItemIds = new Set<string>();
+  for (const itemId of itemList) {
+    if ((rawPrimalByItem.get(itemId) ?? 0) > flowEps) {
+      keptRawItemIds.add(itemId);
+    }
+  }
+
+  // Conservation guard: ensure every required input of a kept recipe has its positive LP supplier(s)
+  // retained (catching sub-threshold split supplies), and drop any degenerate noise recipe whose
+  // required inputs have no positive LP supplier at all.
+  const supplierRecoveryEps = 1e-11;
+  for (let guard = 0; guard < recipeList.length + 1; guard++) {
+    let changed = false;
+    for (const rId of Array.from(keptRecipeIds)) {
+      const r = relevantRecipes.get(rId)!;
+      for (const inp of r.inputs) {
+        const hasSupplier =
+          keptRawItemIds.has(inp.itemId) ||
+          Array.from(keptRecipeIds).some((candId) =>
+            relevantRecipes.get(candId)!.outputs.some((o) => o.itemId === inp.itemId)
+          );
+        if (hasSupplier) continue;
+
+        let recovered = false;
+        if ((rawPrimalByItem.get(inp.itemId) ?? 0) > supplierRecoveryEps) {
+          keptRawItemIds.add(inp.itemId);
+          recovered = true;
+        }
+        for (const cand of recipeList) {
+          if (keptRecipeIds.has(cand.id)) continue;
+          if (!cand.outputs.some((o) => o.itemId === inp.itemId)) continue;
+          if ((recipePrimalById.get(cand.id) ?? 0) > supplierRecoveryEps) {
+            keptRecipeIds.add(cand.id);
+            recovered = true;
+          }
+        }
+        if (recovered) {
+          changed = true;
+        } else {
+          // Pure degenerate solver noise with no positive upstream supply -> prune
+          keptRecipeIds.delete(rId);
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+
+  const activeRecipes: Array<{ recipe: ProfileRecipe; machineCount: number }> = [];
+  for (const r of recipeList) {
+    if (!keptRecipeIds.has(r.id)) continue;
+    const val = recipePrimalById.get(r.id) ?? 0;
+    const machineCount = noUnderclock ? Math.max(1, Math.ceil(val - 1e-5)) : roundExact(val);
+    if (machineCount > 0) {
       activeRecipes.push({ recipe: r, machineCount });
     }
   }
@@ -751,20 +905,18 @@ export async function planProductionChain(
   const byproducts: Array<{ itemId: string; ratePerMin: number }> = [];
   const limitingResourceIds: string[] = [];
   for (const itemId of itemList) {
-    const rCol = solution.Columns?.[rawVar.get(itemId)!];
-    const rVal = rCol && 'Primal' in rCol ? rCol.Primal : 0;
+    const rVal = rawPrimalByItem.get(itemId) ?? 0;
     const budget = validBudgets.get(itemId);
-    if (rVal > 1e-4) {
-      const ratePerMin = roundRate(rVal);
+    if (keptRawItemIds.has(itemId) && rVal > supplierRecoveryEps) {
+      const ratePerMin = roundExact(rVal);
       rawInputs.push(budget !== undefined ? { itemId, ratePerMin, budgetPerMin: budget } : { itemId, ratePerMin });
       if (budget !== undefined && rVal >= budget * 0.999) {
         limitingResourceIds.push(itemId);
       }
     }
-    const eCol = solution.Columns?.[excessVar.get(itemId)!];
-    const eVal = eCol && 'Primal' in eCol ? eCol.Primal : 0;
-    if (eVal > 1e-4) {
-      byproducts.push({ itemId, ratePerMin: roundRate(eVal) });
+    const eVal = excessPrimalByItem.get(itemId) ?? 0;
+    if (eVal > flowEps) {
+      byproducts.push({ itemId, ratePerMin: roundExact(eVal) });
     }
   }
 
@@ -818,7 +970,9 @@ export async function planProductionChain(
       label: `Target: ${profile.items[target.itemId]?.name ?? target.itemId}`,
       itemId: target.itemId,
       sinkMode: 'storage',
-      ...(alsoConsumedByMachine ? { rateCapPerMin: achieved } : {}),
+      ...(alsoConsumedByMachine || (noUnderclock && targets.length > 1)
+        ? { rateCapPerMin: achieved }
+        : {}),
     };
     nodes.push(sink);
     targetSinkByItem.set(target.itemId, sink);
@@ -840,22 +994,55 @@ export async function planProductionChain(
     overflowSinkByItem.set(bp.itemId, sk);
   }
 
-  // Wire per item cleanly (inserting Priority Merger when both recycled Machine + Raw Source supply an item,
-  // and inserting Splitter when a single producer feeds multiple consumers!)
+  // Compute Tarjan SCCs on the active recipe-item dependency graph so cyclic loopback suppliers
+  // (including multi-machine loops like Recycled Rubber/Plastic, Sulfuric Acid, and Steam) are
+  // identified accurately rather than conflating `kind === 'machine'` with `isRecycled`.
+  const depNodeIds: string[] = [
+    ...activeRecipes.map((ar) => `rec:${ar.recipe.id}`),
+    ...itemList.map((itemId) => `item:${itemId}`),
+  ];
+  const depEdges: Array<{ source: string; target: string }> = [];
+  for (const ar of activeRecipes) {
+    const recKey = `rec:${ar.recipe.id}`;
+    const seenOut = new Set<string>();
+    for (const out of ar.recipe.outputs) {
+      if (seenOut.has(out.itemId)) continue;
+      seenOut.add(out.itemId);
+      depEdges.push({ source: recKey, target: `item:${out.itemId}` });
+    }
+    const seenIn = new Set<string>();
+    for (const inp of ar.recipe.inputs) {
+      if (seenIn.has(inp.itemId)) continue;
+      seenIn.add(inp.itemId);
+      depEdges.push({ source: `item:${inp.itemId}`, target: recKey });
+    }
+  }
+  const { nodeToScc: depNodeToScc } = computeTarjanSccs(depNodeIds, depEdges);
+
+  // Wire per item cleanly (inserting Priority Merger for cyclic loopback merges and byproduct+raw
+  // merges, and inserting Splitter when a single producer feeds multiple consumers!)
   for (const itemId of itemList) {
-    const suppliers: Array<{ nodeId: string; handle?: string; isRecycled: boolean }> = [];
+    const itemScc = depNodeToScc.get(`item:${itemId}`);
+    const suppliers: Array<{
+      nodeId: string;
+      handle?: string;
+      isCyclic: boolean;
+      isSource: boolean;
+    }> = [];
     const consumers: Array<{ nodeId: string; handle?: string }> = [];
 
     const src = sourceNodeByItem.get(itemId);
     if (src) {
-      suppliers.push({ nodeId: src.id, handle: 'out-source', isRecycled: false });
+      suppliers.push({ nodeId: src.id, handle: 'out-source', isCyclic: false, isSource: true });
     }
     for (const ar of activeRecipes) {
       if (ar.recipe.outputs.some((o) => o.itemId === itemId)) {
+        const recScc = depNodeToScc.get(`rec:${ar.recipe.id}`);
         suppliers.push({
           nodeId: machineNodeByRecipe.get(ar.recipe.id)!.id,
           handle: `out-${itemId}`,
-          isRecycled: true,
+          isCyclic: itemScc !== undefined && recScc === itemScc,
+          isSource: false,
         });
       }
       if (ar.recipe.inputs.some((i) => i.itemId === itemId)) {
@@ -877,8 +1064,11 @@ export async function planProductionChain(
     if (suppliers.length === 0 || consumers.length === 0) continue;
 
     // Step A: Combine multiple suppliers.
-    // Use Priority Merger when combining recycled machine output(s) with a raw source;
-    // use cascading 3-way Mergers when combining multiple machines (e.g. blended recipes).
+    // Enforce strict priority ordering:
+    //   1. Cyclic (SCC loopback) machine suppliers -> highest priority (prevents loop deadlock)
+    //   2. Acyclic machine suppliers -> drain crafted/byproduct outputs before pulling raw sources
+    //   3. Raw SourceNodes -> lowest priority (top-up remaining deficit)
+    // Pure single-tier merges (e.g. acyclic blended recipes) use cascading 3-way regular Mergers.
     let feedNodeId: string;
     let feedHandle: string | undefined;
 
@@ -914,46 +1104,70 @@ export async function planProductionChain(
       return remaining[0];
     };
 
+    const createPriorityMerger = (
+      primaryFeed: { nodeId: string; handle?: string },
+      secondaryFeed: { nodeId: string; handle?: string }
+    ): { nodeId: string; handle: string } => {
+      const pmId = wid('pm');
+      const primaryEdgeId = wid('e');
+      const pm: PriorityMergerNode = {
+        id: pmId,
+        kind: 'priority_merger',
+        position: { x: 0, y: 0 },
+        label: 'Priority Merger',
+        itemId,
+        priorityEdgeId: primaryEdgeId,
+      };
+      nodes.push(pm);
+      edges.push({
+        id: primaryEdgeId,
+        source: primaryFeed.nodeId,
+        sourceHandle: primaryFeed.handle,
+        target: pmId,
+        targetHandle: 'in-priority',
+        priority: 'primary',
+        itemId,
+      });
+      edges.push({
+        id: wid('e'),
+        source: secondaryFeed.nodeId,
+        sourceHandle: secondaryFeed.handle,
+        target: pmId,
+        targetHandle: 'in-secondary',
+        priority: 'secondary',
+        itemId,
+      });
+      return { nodeId: pmId, handle: 'out-0' };
+    };
+
     if (suppliers.length === 1) {
       feedNodeId = suppliers[0].nodeId;
       feedHandle = suppliers[0].handle;
     } else {
-      const recycledSups = suppliers.filter((s) => s.isRecycled);
-      const rawSups = suppliers.filter((s) => !s.isRecycled);
-      if (recycledSups.length > 0 && rawSups.length > 0) {
-        const primaryFeed = cascadeMergers(recycledSups);
-        const secondaryFeed = cascadeMergers(rawSups);
-        const pmId = wid('pm');
-        const primaryEdgeId = wid('e');
-        const pm: PriorityMergerNode = {
-          id: pmId,
-          kind: 'priority_merger',
-          position: { x: 0, y: 0 },
-          label: 'Priority Merger',
-          itemId,
-          priorityEdgeId: primaryEdgeId,
-        };
-        nodes.push(pm);
-        edges.push({
-          id: primaryEdgeId,
-          source: primaryFeed.nodeId,
-          sourceHandle: primaryFeed.handle,
-          target: pmId,
-          targetHandle: 'in-priority',
-          priority: 'primary',
-          itemId,
-        });
-        edges.push({
-          id: wid('e'),
-          source: secondaryFeed.nodeId,
-          sourceHandle: secondaryFeed.handle,
-          target: pmId,
-          targetHandle: 'in-secondary',
-          priority: 'secondary',
-          itemId,
-        });
-        feedNodeId = pmId;
-        feedHandle = 'out-0';
+      const cyclicSups = suppliers.filter((s) => s.isCyclic);
+      const acyclicMachineSups = suppliers.filter((s) => !s.isCyclic && !s.isSource);
+      const rawSups = suppliers.filter((s) => s.isSource);
+
+      const acyclicFeed =
+        acyclicMachineSups.length > 0 && rawSups.length > 0
+          ? createPriorityMerger(cascadeMergers(acyclicMachineSups), cascadeMergers(rawSups))
+          : acyclicMachineSups.length > 0
+            ? cascadeMergers(acyclicMachineSups)
+            : rawSups.length > 0
+              ? cascadeMergers(rawSups)
+              : null;
+
+      if (cyclicSups.length > 0 && acyclicFeed) {
+        const merged = createPriorityMerger(cascadeMergers(cyclicSups), acyclicFeed);
+        feedNodeId = merged.nodeId;
+        feedHandle = merged.handle;
+      } else if (cyclicSups.length > 0) {
+        const merged = cascadeMergers(cyclicSups);
+        feedNodeId = merged.nodeId;
+        feedHandle = merged.handle;
+      } else if (acyclicFeed) {
+        feedNodeId = acyclicFeed.nodeId;
+        feedHandle = acyclicFeed.handle;
       } else {
         const merged = cascadeMergers(suppliers);
         feedNodeId = merged.nodeId;

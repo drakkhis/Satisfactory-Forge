@@ -92,6 +92,116 @@ describe('Phase 1 Hard Gate: ModProfile ETL Schema & Integrity Validation', () =
           const diskPath = path.join(PUBLIC_DIR, machine.icon.replace(/^\//, ''));
           expect(fs.existsSync(diskPath), `Missing machine icon on disk: ${diskPath}`).toBe(true);
         }
+
+        // L1: Zero orphaned icon files left behind on disk under public/profiles/<id>/icons/
+        const iconsDir = path.join(PUBLIC_DIR, 'profiles', id, 'icons');
+        const usedIcons = new Set(
+          [...Object.values(profile.items), ...Object.values(profile.machines)].map((x) =>
+            path.basename(x.icon)
+          )
+        );
+        const orphanIcons = fs.readdirSync(iconsDir).filter((f) => !usedIcons.has(f));
+        expect(orphanIcons, `${id} has orphaned icons on disk`).toEqual([]);
+      });
+
+      it('enforces C4, H2, and H5 data invariants (no duplicate I/O, no 0-input non-extractor raws, no tier inversions, no packager breeders)', () => {
+        const recipes = Object.values(profile.recipes);
+
+        // H2: No duplicate itemId entries within a single recipe's inputs or outputs
+        for (const r of recipes) {
+          const inIds = r.inputs.map((i) => i.itemId);
+          const outIds = r.outputs.map((o) => o.itemId);
+          expect(new Set(inIds).size, `${id}:${r.id} has duplicate inputs`).toBe(inIds.length);
+          expect(new Set(outIds).size, `${id}:${r.id} has duplicate outputs`).toBe(outIds.length);
+        }
+
+        // C4: Zero-input powered production recipes (e.g. Converter) must not auto-tag items as raw
+        for (const r of recipes) {
+          const m = profile.machines[r.machineId];
+          if (r.inputs.length === 0 && r.outputs.length > 0 && m && m.category === 'production') {
+            for (const o of r.outputs) {
+              expect(
+                profile.items[o.itemId]?.isRawResource,
+                `${id}:${o.itemId} produced by 0-input production machine ${m.name} must not be raw`
+              ).not.toBe(true);
+            }
+          }
+        }
+
+        // H5: Zero dependency tier inversions across all non-power recipes (incl. MAM recipes)
+        const nonPower = recipes.filter((r) => profile.machines[r.machineId]?.category !== 'power');
+        const minItemTier = new Map<string, number>();
+        for (const it of Object.values(profile.items)) {
+          if (it.isRawResource) minItemTier.set(it.id, 0);
+        }
+        for (let pass = 0; pass < nonPower.length + 2; pass++) {
+          let changed = false;
+          for (const r of nonPower) {
+            if (r.inputs.some((i) => !minItemTier.has(i.itemId))) continue;
+            const inMax = r.inputs.reduce((mx, i) => Math.max(mx, minItemTier.get(i.itemId)!), 0);
+            const eff = Math.max(r.tier, inMax);
+            for (const o of r.outputs) {
+              if (!minItemTier.has(o.itemId) || eff < minItemTier.get(o.itemId)!) {
+                minItemTier.set(o.itemId, eff);
+                changed = true;
+              }
+            }
+          }
+          if (!changed) break;
+        }
+        for (const r of nonPower) {
+          for (const inp of r.inputs) {
+            const minIn = minItemTier.get(inp.itemId);
+            if (minIn !== undefined) {
+              expect(
+                r.tier,
+                `${id}:${r.id} (T${r.tier}) unlocks before input ${inp.itemId} (min T${minIn})`
+              ).toBeGreaterThanOrEqual(minIn);
+            }
+          }
+        }
+
+        // H5: Packager/Unpackager pairs conserve mass (no 2x fluid/gas breeders)
+        const byPackaged = new Map<string, { packs: typeof recipes; unpacks: typeof recipes }>();
+        for (const r of nonPower) {
+          const isPacker =
+            r.machineId === 'packager' ||
+            r.machineId === 'a_i_fluid_packer' ||
+            r.machineId === 'alchemical_bottler';
+          if (!isPacker) continue;
+          const pkgOut = r.outputs.find(
+            (o) => r.outputs.length === 1 && profile.items[o.itemId]?.form === 'solid'
+          );
+          const pkgIn = r.inputs.find(
+            (i) => r.inputs.length === 1 && profile.items[i.itemId]?.form === 'solid'
+          );
+          if (pkgOut && r.inputs.some((i) => profile.items[i.itemId]?.form !== 'solid')) {
+            if (!byPackaged.has(pkgOut.itemId)) byPackaged.set(pkgOut.itemId, { packs: [], unpacks: [] });
+            byPackaged.get(pkgOut.itemId)!.packs.push(r);
+          }
+          if (pkgIn && r.outputs.some((o) => profile.items[o.itemId]?.form !== 'solid')) {
+            if (!byPackaged.has(pkgIn.itemId)) byPackaged.set(pkgIn.itemId, { packs: [], unpacks: [] });
+            byPackaged.get(pkgIn.itemId)!.unpacks.push(r);
+          }
+        }
+        for (const [pkgId, { packs, unpacks }] of byPackaged) {
+          expect(packs.length, `${id}:${pkgId} duplicate pack recipes`).toBeLessThanOrEqual(1);
+          expect(unpacks.length, `${id}:${pkgId} duplicate unpack recipes`).toBeLessThanOrEqual(1);
+          for (const p of packs) {
+            for (const u of unpacks) {
+              const pFluid = p.inputs.find((x) => profile.items[x.itemId]?.form !== 'solid');
+              const uFluid = u.outputs.find((x) => profile.items[x.itemId]?.form !== 'solid');
+              const pPkg = p.outputs.find((x) => x.itemId === pkgId);
+              const uPkg = u.inputs.find((x) => x.itemId === pkgId);
+              if (pFluid && uFluid && pPkg && uPkg) {
+                expect(
+                  pFluid.amount / pPkg.amount,
+                  `${id}:${pkgId} pack/unpack fluid ratio mismatch (${p.id} vs ${u.id})`
+                ).toBeCloseTo(uFluid.amount / uPkg.amount, 6);
+              }
+            }
+          }
+        }
       });
     });
   }
@@ -118,6 +228,36 @@ describe('Phase 1 Hard Gate: ModProfile ETL Schema & Integrity Validation', () =
     expect(recipeNames.has('Acid-Base Mix')).toBe(true);
     expect(recipeNames.has('Dirt Node Fragment')).toBe(false);
     expect(recipeNames.has('Deacon Process - Chlorine Gas')).toBe(false);
+
+    // H5: SF+ Modular Miner covers all 10 composite/natural ores, plus Algal Mass / Toxic Air / Nitrogen Gas extractors
+    const modularOres = Object.values(sf.recipes)
+      .filter((r) => r.machineId === 'modular_miner' && r.inputs.length === 0)
+      .flatMap((r) => r.outputs.map((o) => o.itemId));
+    for (const oreId of [
+      'siterite_ore',
+      'larrussite_ore',
+      'callanite_ore',
+      'coal',
+      'sulfur',
+      'raw_kyalite',
+      'aurovite_ore',
+      'montanion_ore',
+      'uranium',
+      'sam',
+    ]) {
+      expect(modularOres, `SF+ Modular Miner missing ${oreId}`).toContain(oreId);
+    }
+    expect(sf.items['algal_mass']?.isRawResource).toBe(true);
+    expect(sf.items['toxic_air']?.isRawResource).toBe(true);
+    expect(sf.items['raw_kyalite']?.isRawResource).toBe(true);
+    expect(sf.items['crushed_bauxite']?.isRawResource).not.toBe(true);
+    expect(sf.items['kerr_crystal']?.isRawResource).not.toBe(true);
+    expect(sf.items['purified_crude_oil']?.isRawResource).not.toBe(true);
+    expect(sf.recipes['recipe_packaged_gas_steam_hot_c']).toBeUndefined();
+    expect(sf.recipes['recipe_unpackaged_gas_steam_hot_c']).toBeUndefined();
+    expect(sf.recipes['recipe_repaint_iron_tin_c']?.outputs).toEqual([
+      { itemId: 'crushed_iron', amount: 30 },
+    ]);
   });
 
   it('verifies standalone PEP includes official PEP machines/fragments and zero unreleased PEPPlus recipes', () => {

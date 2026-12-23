@@ -1677,7 +1677,7 @@
       "machineId": "composter",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "apple",
@@ -1701,7 +1701,7 @@
       "machineId": "composter",
       "durationSec": 6,
       "isAlternate": false,
-      "tier": 5,
+      "tier": 6,
       "inputs": [
         {
           "itemId": "banana",

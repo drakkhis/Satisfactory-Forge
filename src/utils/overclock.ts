@@ -23,11 +23,15 @@ export function getRecipeOutputRatePerMachineAt100(
   rules?: ConstraintsLike,
   purityCounts?: PurityNodeCounts
 ): number {
-  const out = recipe.outputs.find((o) => o.itemId === itemId);
-  if (!out || recipe.durationSec <= 0) return 0;
+  if (recipe.durationSec <= 0) return 0;
+  let totalAmount = 0;
+  for (const out of recipe.outputs) {
+    if (out.itemId === itemId) totalAmount += out.amount;
+  }
+  if (totalAmount <= 0) return 0;
   const sloopOutMult = getSloopMultipliers(somersloops, machine, rules).outputMult;
   const purityMult = getNodePurityMultiplier({ purity, purityCounts }, machine);
-  return (out.amount / recipe.durationSec) * 60 * sloopOutMult * purityMult;
+  return (totalAmount / recipe.durationSec) * 60 * sloopOutMult * purityMult;
 }
 
 /**

@@ -99,4 +99,20 @@ describe('Target Output Rate -> Overclock Calculator', () => {
     expect(res.overclock).toBe(1.0);
     expect(res.machineCount).toBeCloseTo(2.25, 4);
   });
+
+  it('H2: sums duplicate output itemId entries in getRecipeOutputRatePerMachineAt100', () => {
+    const dupRecipe: ProfileRecipe = {
+      ...ironPlateRecipe,
+      id: 'dup_out_recipe',
+      durationSec: 6,
+      outputs: [
+        { itemId: 'iron_plate', amount: 15 },
+        { itemId: 'iron_plate', amount: 15 },
+      ],
+    };
+    // 30 items / 6s * 60 = 300/min at 100%, so 150/min needs 50% clock (0.5), NOT 100%
+    const res = computeOverclockForTargetOutput(baseNode, dupRecipe, ctorMachine, 'iron_plate', 150);
+    expect(res.machineCount).toBe(1);
+    expect(res.overclock).toBeCloseTo(0.5, 6);
+  });
 });

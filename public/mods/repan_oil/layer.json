@@ -177,7 +177,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 90,
       "isAlternate": true,
-      "tier": 8,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "non_fissile_uranium",
@@ -337,7 +337,7 @@
       "machineId": "blender",
       "durationSec": 12,
       "isAlternate": true,
-      "tier": 6,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "modular_frame",
@@ -369,7 +369,7 @@
       "machineId": "particle_accelerator",
       "durationSec": 6,
       "isAlternate": true,
-      "tier": 8,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "plutonium_waste",
@@ -393,7 +393,7 @@
       "machineId": "blender",
       "durationSec": 20,
       "isAlternate": true,
-      "tier": 6,
+      "tier": 7,
       "inputs": [
         {
           "itemId": "iron_plate",
@@ -565,7 +565,7 @@
       "machineId": "blender",
       "durationSec": 120,
       "isAlternate": true,
-      "tier": 8,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "non_fissile_uranium",
@@ -817,7 +817,7 @@
       "machineId": "blender",
       "durationSec": 40,
       "isAlternate": true,
-      "tier": 8,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "uranium_waste",
@@ -873,7 +873,7 @@
       "machineId": "blender",
       "durationSec": 8,
       "isAlternate": true,
-      "tier": 6,
+      "tier": 8,
       "inputs": [
         {
           "itemId": "raw_quartz",
@@ -957,7 +957,7 @@
       "machineId": "refinery",
       "durationSec": 50,
       "isAlternate": true,
-      "tier": 8,
+      "tier": 9,
       "inputs": [
         {
           "itemId": "non_fissile_uranium",

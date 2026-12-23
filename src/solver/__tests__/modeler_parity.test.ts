@@ -243,36 +243,36 @@ describe('Satisfactory Modeler Parity Features (Tiers 1 & 2)', () => {
     expect(faxitNexus?.logisticsRole).toBe('sink_storage');
     expect(sfPlus.logistics.pipes.some((p) => p.ratePerMin === 1200)).toBe(true);
 
-    const ironOre = Object.values(sfPlus.items).find((i) => i.name === 'Iron Ore')!;
+    const starterOre = Object.values(sfPlus.items).find((i) => i.name === 'Siterite Ore')!;
 
     // 100/min -> Conveyor Rate Splitter [L: 15, C: 30, R: null (overflow)] -> exact 15 / 30 / 55!
     const graph: FactoryGraph = {
       nodes: [
-        { id: 'src', kind: 'source', position: { x: 0, y: 0 }, itemId: ironOre.id, ratePerMin: 100 },
+        { id: 'src', kind: 'source', position: { x: 0, y: 0 }, itemId: starterOre.id, ratePerMin: 100 },
         {
           id: 'rs',
           kind: 'rate_splitter',
           position: { x: 160, y: 0 },
-          itemId: ironOre.id,
+          itemId: starterOre.id,
           machineId: rateSplitterMach!.id,
           outputLimits: [15, 30, null],
         },
-        { id: 'sL', kind: 'sink', position: { x: 360, y: -80 }, itemId: ironOre.id, sinkMode: 'storage' },
-        { id: 'sC', kind: 'sink', position: { x: 360, y: 0 }, itemId: ironOre.id, sinkMode: 'storage' },
+        { id: 'sL', kind: 'sink', position: { x: 360, y: -80 }, itemId: starterOre.id, sinkMode: 'storage' },
+        { id: 'sC', kind: 'sink', position: { x: 360, y: 0 }, itemId: starterOre.id, sinkMode: 'storage' },
         {
           id: 'sR',
           kind: 'sink',
           position: { x: 360, y: 80 },
-          itemId: ironOre.id,
+          itemId: starterOre.id,
           sinkMode: 'storage',
           machineId: faxitNexus!.id,
         },
       ],
       edges: [
-        { id: 'e_in', source: 'src', target: 'rs', itemId: ironOre.id },
-        { id: 'e_L', source: 'rs', sourceHandle: 'out-0', target: 'sL', itemId: ironOre.id },
-        { id: 'e_C', source: 'rs', sourceHandle: 'out-1', target: 'sC', itemId: ironOre.id },
-        { id: 'e_R', source: 'rs', sourceHandle: 'out-2', target: 'sR', itemId: ironOre.id },
+        { id: 'e_in', source: 'src', target: 'rs', itemId: starterOre.id },
+        { id: 'e_L', source: 'rs', sourceHandle: 'out-0', target: 'sL', itemId: starterOre.id },
+        { id: 'e_C', source: 'rs', sourceHandle: 'out-1', target: 'sC', itemId: starterOre.id },
+        { id: 'e_R', source: 'rs', sourceHandle: 'out-2', target: 'sR', itemId: starterOre.id },
       ],
     };
 

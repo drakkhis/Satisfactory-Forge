@@ -130,9 +130,12 @@ export function effectiveInputRate(
   itemId: string,
   count: number = eff.machineCount
 ): number {
-  const inp = eff.recipe.inputs.find((i) => i.itemId === itemId);
-  if (!inp) return 0;
-  return baseRatePerMin(inp.amount, eff.recipe.durationSec) * count * eff.clock;
+  let totalAmount = 0;
+  for (const inp of eff.recipe.inputs) {
+    if (inp.itemId === itemId) totalAmount += inp.amount;
+  }
+  if (totalAmount <= 0) return 0;
+  return baseRatePerMin(totalAmount, eff.recipe.durationSec) * count * eff.clock;
 }
 
 /** Output rate per minute (incl. Somersloop + purity) for `count` machines of this effective node. */
@@ -141,9 +144,12 @@ export function effectiveOutputRate(
   itemId: string,
   count: number = eff.machineCount
 ): number {
-  const out = eff.recipe.outputs.find((o) => o.itemId === itemId);
-  if (!out) return 0;
-  return baseRatePerMin(out.amount, eff.recipe.durationSec) * count * eff.clock * eff.outputMult;
+  let totalAmount = 0;
+  for (const out of eff.recipe.outputs) {
+    if (out.itemId === itemId) totalAmount += out.amount;
+  }
+  if (totalAmount <= 0) return 0;
+  return baseRatePerMin(totalAmount, eff.recipe.durationSec) * count * eff.clock * eff.outputMult;
 }
 
 /**

@@ -28,7 +28,7 @@
       { "id": "pipe_mk2", "name": "Mithril Conduit Mk.2 [Pipeline Mk.2]", "ratePerMin": 600 }
     ]
   },
-  "rawResources": ["Awakened Astral Matter", "Bottled Spring Water", "Purified Void-Dust", "Quartz Crystal", "Sky-Silver Ingot", "Sky-Silver Lattice Frame", "Sky-Silver Shards"],
+  "rawResources": [],
   "itemForms": {
     "High-Pressure Steam": "gas",
     "Superheated Steam": "gas"
