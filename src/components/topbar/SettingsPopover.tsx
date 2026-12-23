@@ -85,9 +85,9 @@ export function SettingsPopover({
         aria-label="Settings"
       >
         <Settings className="w-3.5 h-3.5" />
-        <span className="hidden 2xl:inline">{rulesBadge ? rulesBadge : 'Settings'}</span>
+        <span className="hidden min-[1680px]:inline">{rulesBadge ? rulesBadge : 'Settings'}</span>
         {hasCustomRules && (
-          <span className="2xl:hidden w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+          <span className="min-[1680px]:hidden w-2 h-2 rounded-full bg-amber-400 shrink-0" />
         )}
       </button>
 
@@ -128,7 +128,7 @@ export function SettingsPopover({
           ) : (
             <>
               {profile && (
-                <div className="xl:hidden space-y-2 pb-2 border-b border-[var(--theme-border)]">
+                <div className="min-[1480px]:hidden space-y-2 pb-2 border-b border-[var(--theme-border)]">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--theme-text-muted)]">
                     Max Belt &amp; Pipe Tiers
                   </div>

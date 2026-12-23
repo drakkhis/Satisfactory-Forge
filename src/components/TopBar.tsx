@@ -138,7 +138,7 @@ export function TopBar() {
 
   return (
     <header
-      className="min-h-13 shrink-0 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 px-2 sm:px-3 lg:px-4 py-1.5 border-b select-none relative z-40"
+      className="min-h-13 shrink-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 px-2 sm:px-3 lg:px-4 py-1.5 border-b select-none relative z-40"
       style={{
         backgroundColor: 'var(--theme-surface)',
         borderColor: 'var(--theme-border)',
@@ -157,7 +157,7 @@ export function TopBar() {
           type="button"
           disabled={!canAutoComplete || autoCompleting}
           onClick={() => void handleAutoComplete()}
-          className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110"
+          className="inline-flex items-center gap-1.5 rounded-md border px-2 sm:px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110"
           style={{
             backgroundColor: 'var(--theme-surface-alt)',
             borderColor: canAutoComplete ? 'var(--theme-primary)' : 'var(--theme-border)',
@@ -175,13 +175,13 @@ export function TopBar() {
           ) : (
             <Wand2 className="w-3.5 h-3.5" />
           )}
-          <span className="hidden md:inline">Auto Complete</span>
+          <span className="hidden xl:inline">Auto Complete</span>
         </button>
 
         <button
           type="button"
           onClick={() => setWizardOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md px-2.5 sm:px-3 py-1.5 text-xs font-bold text-white shadow hover:brightness-110 transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-md px-2.5 sm:px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white shadow hover:brightness-110 transition cursor-pointer"
           style={{ backgroundColor: 'var(--theme-primary)' }}
           title="Auto-Expand Production Chain Wizard"
         >

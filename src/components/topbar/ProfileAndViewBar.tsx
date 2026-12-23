@@ -48,7 +48,7 @@ export function ProfileAndViewBar() {
         >
           SF
         </div>
-        <div className="leading-tight hidden 2xl:block">
+        <div className="leading-tight hidden min-[1800px]:block">
           <div className="text-sm font-bold font-display tracking-tight">Satisfactory Forge</div>
           <div className="text-[10px] text-[var(--theme-text-muted)]">
             {solving
@@ -171,8 +171,8 @@ export function ProfileAndViewBar() {
           title="Schematic Layout View (abstract stage-column floorplan on 8m foundations with manifolds, balancers & BOM)"
         >
           <Grid3x3 className="w-3.5 h-3.5" />
-          <span className="sm:hidden">Schematic</span>
-          <span className="hidden sm:inline">Schematic Layout</span>
+          <span className="min-[1800px]:hidden">Schematic</span>
+          <span className="hidden min-[1800px]:inline">Schematic Layout</span>
         </button>
       </div>
     </div>

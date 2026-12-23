@@ -331,6 +331,17 @@ test.describe('Satisfactory Forge UI Smoke Suite (D12)', () => {
     await autoCompleteBtn.click();
     await expect(toast).toContainText(/already fully supplied/i, { timeout: 10_000 });
 
+    // TopBar must remain a single non-wrapping row across 1080p/1440p desktop viewports
+    for (const width of [1280, 1536, 1706, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 900 });
+      const header = page.locator('header').first();
+      const box = await header.boundingBox();
+      expect(box, `header box at ${width}px`).not.toBeNull();
+      expect(box!.height, `header wrapped at ${width}px`).toBeLessThanOrEqual(64);
+      const overflows = await header.evaluate((el) => el.scrollWidth > el.clientWidth + 2);
+      expect(overflows, `header overflowed horizontally at ${width}px`).toBe(false);
+    }
+
     expect(errors).toEqual([]);
   });
 });

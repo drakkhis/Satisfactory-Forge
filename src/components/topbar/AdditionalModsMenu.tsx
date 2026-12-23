@@ -63,8 +63,8 @@ export function AdditionalModsMenu() {
         aria-expanded={open}
       >
         <Puzzle className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">Additional Mods</span>
-        <span className="sm:hidden">Mods</span>
+        <span className="hidden min-[1800px]:inline">Additional Mods</span>
+        <span className="min-[1800px]:hidden">Mods</span>
         {enabledIds.length > 0 && (
           <span
             className="rounded-full px-1.5 text-[10px] font-bold text-white"

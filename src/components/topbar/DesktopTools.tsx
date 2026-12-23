@@ -42,11 +42,11 @@ export function DesktopTools({
       <button
         type="button"
         onClick={loadDeadlockDemo}
-        className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-semibold hover:bg-red-500/15 text-red-400 border-red-500/40 cursor-pointer"
+        className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-semibold whitespace-nowrap hover:bg-red-500/15 text-red-400 border-red-500/40 cursor-pointer"
         title="Load a cyclic loopback deadlock sample for the active profile"
       >
         <AlertOctagon className="w-3.5 h-3.5" />
-        <span className="hidden 2xl:inline">Deadlock Demo</span>
+        <span className="hidden min-[1960px]:inline">Deadlock Demo</span>
       </button>
 
       <button
@@ -97,17 +97,12 @@ export function DesktopTools({
           borderColor: 'var(--theme-border)',
         }}
         title={colorMode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        aria-label={colorMode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       >
         {colorMode === 'dark' ? (
-          <>
-            <Sun className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden 2xl:inline">Light</span>
-          </>
+          <Sun className="w-3.5 h-3.5 text-amber-400" />
         ) : (
-          <>
-            <Moon className="w-3.5 h-3.5 text-indigo-500" />
-            <span className="hidden 2xl:inline">Dark</span>
-          </>
+          <Moon className="w-3.5 h-3.5 text-indigo-500" />
         )}
       </button>
 
@@ -124,7 +119,7 @@ export function DesktopTools({
         <button
           type="button"
           onClick={() => void promptInstall()}
-          className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-semibold hover:border-[var(--theme-primary)] cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-xs font-semibold whitespace-nowrap hover:border-[var(--theme-primary)] cursor-pointer"
           style={{
             backgroundColor: 'var(--theme-surface-alt)',
             borderColor: 'var(--theme-border)',
@@ -133,7 +128,7 @@ export function DesktopTools({
           title="Install Satisfactory Forge as an offline app"
         >
           <Smartphone className="w-3.5 h-3.5" />
-          <span className="hidden 2xl:inline">Install App</span>
+          <span className="hidden min-[1960px]:inline">Install App</span>
         </button>
       )}
     </div>

@@ -10,13 +10,13 @@ export function LogisticsTierSelectors() {
   if (!profile) return null;
 
   return (
-    <div className="hidden xl:flex items-center gap-2 text-xs shrink-0">
+    <div className="hidden min-[1480px]:flex items-center gap-2 text-xs shrink-0">
       <label className="flex items-center gap-1">
         <span className="text-[var(--theme-text-muted)] font-medium">Belt:</span>
         <select
           value={selectedBeltTierId}
           onChange={(e) => setSelectedBeltTierId(e.target.value)}
-          className="rounded-md border px-2 py-1 text-xs font-medium outline-none max-w-[135px] 2xl:max-w-[165px]"
+          className="rounded-md border px-2 py-1 text-xs font-medium outline-none max-w-[128px] min-[1800px]:max-w-[165px]"
           style={{
             backgroundColor: 'var(--theme-surface-alt)',
             borderColor: 'var(--theme-border)',
@@ -36,7 +36,7 @@ export function LogisticsTierSelectors() {
         <select
           value={selectedPipeTierId}
           onChange={(e) => setSelectedPipeTierId(e.target.value)}
-          className="rounded-md border px-2 py-1 text-xs font-medium outline-none max-w-[125px] 2xl:max-w-[155px]"
+          className="rounded-md border px-2 py-1 text-xs font-medium outline-none max-w-[120px] min-[1800px]:max-w-[155px]"
           style={{
             backgroundColor: 'var(--theme-surface-alt)',
             borderColor: 'var(--theme-border)',
