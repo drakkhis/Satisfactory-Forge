@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { PanelRight, Redo2, Sparkles, Undo2 } from 'lucide-react';
+import { Loader2, PanelRight, Redo2, Sparkles, Undo2, Wand2 } from 'lucide-react';
 import { useFactoryStore } from '../store/factoryStore';
+import { getScopeAtPath } from '../store/graphOps';
 import { formatActiveGameRulesBadge, isDefaultGameRules } from '../utils/gameRules';
 import { usePwaInstall } from '../utils/pwa';
 import {
@@ -20,6 +21,10 @@ export function TopBar() {
   const undo = useFactoryStore((s) => s.undo);
   const redo = useFactoryStore((s) => s.redo);
   const setWizardOpen = useFactoryStore((s) => s.setWizardOpen);
+  const autoCompleteActiveScope = useFactoryStore((s) => s.autoCompleteActiveScope);
+  const profile = useFactoryStore((s) => s.profile);
+  const graph = useFactoryStore((s) => s.graph);
+  const activeSubGraphPath = useFactoryStore((s) => s.activeSubGraphPath);
   const rightPaneOpen = useFactoryStore((s) => s.rightPaneOpen);
   const toggleRightPane = useFactoryStore((s) => s.toggleRightPane);
   const gameRules = useFactoryStore((s) => s.gameRules);
@@ -29,10 +34,58 @@ export function TopBar() {
   const { fileInputRef, handleSave, handleLoadFile, openFilePicker } = useFactoryFileActions();
   const settingsRef = useRef<HTMLDivElement | null>(null);
   const mobileMenuRef = useRef<HTMLDivElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showElevatorPhases, setShowElevatorPhases] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [autoCompleting, setAutoCompleting] = useState(false);
+  const [autoCompleteToast, setAutoCompleteToast] = useState<{
+    text: string;
+    tone: 'ok' | 'info' | 'error';
+  } | null>(null);
   const { canInstall, promptInstall } = usePwaInstall();
+
+  const activeScope = getScopeAtPath(graph, activeSubGraphPath);
+  const canAutoComplete =
+    Boolean(profile) &&
+    activeScope.nodes.some(
+      (n) => n.kind === 'machine' || (n.kind === 'sink' && !n.isOverflowSink && Boolean(n.itemId))
+    );
+
+  const showToast = (text: string, tone: 'ok' | 'info' | 'error') => {
+    setAutoCompleteToast({ text, tone });
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setAutoCompleteToast(null);
+      toastTimerRef.current = null;
+    }, 4500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleAutoComplete = async () => {
+    if (autoCompleting) return;
+    setAutoCompleting(true);
+    try {
+      const res = await autoCompleteActiveScope();
+      showToast(res.message, res.changed ? 'ok' : 'info');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Unable to auto-complete this factory.',
+        'error'
+      );
+    } finally {
+      setAutoCompleting(false);
+    }
+  };
 
   useEffect(() => {
     if (!settingsRequest) return;
@@ -98,8 +151,33 @@ export function TopBar() {
       {/* Center: Logistics Tier Selectors (visible on xl+; also in Settings popover on lg, Layout toolbar, and tablet More menu) */}
       <LogisticsTierSelectors />
 
-      {/* Right: Primary Action + Desktop Tools / Tablet-Mobile Overflow Menu + Right Inspector Toggle */}
+      {/* Right: Primary Actions + Desktop Tools / Tablet-Mobile Overflow Menu + Right Inspector Toggle */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button
+          type="button"
+          disabled={!canAutoComplete || autoCompleting}
+          onClick={() => void handleAutoComplete()}
+          className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110"
+          style={{
+            backgroundColor: 'var(--theme-surface-alt)',
+            borderColor: canAutoComplete ? 'var(--theme-primary)' : 'var(--theme-border)',
+            color: canAutoComplete ? 'var(--theme-primary)' : 'var(--theme-text-muted)',
+          }}
+          title={
+            canAutoComplete
+              ? 'Auto Complete: automatically build and wire missing upstream chains for the factory you started'
+              : 'Place at least one machine or target sink on the canvas to Auto Complete'
+          }
+          aria-label="Auto Complete"
+        >
+          {autoCompleting ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Wand2 className="w-3.5 h-3.5" />
+          )}
+          <span className="hidden md:inline">Auto Complete</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setWizardOpen(true)}
@@ -193,6 +271,36 @@ export function TopBar() {
           )}
         </button>
       </div>
+      {autoCompleteToast && (
+        <div
+          role="status"
+          data-testid="autocomplete-toast"
+          className="fixed top-15 right-4 z-50 max-w-sm rounded-lg border px-3 py-2 text-xs font-semibold shadow-2xl flex items-center gap-2"
+          style={{
+            backgroundColor: 'var(--theme-surface)',
+            borderColor:
+              autoCompleteToast.tone === 'error'
+                ? '#ef4444'
+                : autoCompleteToast.tone === 'ok'
+                  ? 'var(--theme-primary)'
+                  : 'var(--theme-border)',
+            color: autoCompleteToast.tone === 'error' ? '#f87171' : 'var(--theme-text)',
+          }}
+        >
+          <Wand2
+            className="w-3.5 h-3.5 shrink-0"
+            style={{
+              color:
+                autoCompleteToast.tone === 'error'
+                  ? '#f87171'
+                  : autoCompleteToast.tone === 'ok'
+                    ? 'var(--theme-primary)'
+                    : 'var(--theme-text-muted)',
+            }}
+          />
+          <span>{autoCompleteToast.text}</span>
+        </div>
+      )}
     </header>
   );
 }

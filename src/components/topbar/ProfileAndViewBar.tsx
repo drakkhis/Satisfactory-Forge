@@ -1,4 +1,4 @@
-import { Grid3x3, PanelLeft, RefreshCw, Workflow } from 'lucide-react';
+import { ChevronDown, Grid3x3, PanelLeft, RefreshCw, Workflow } from 'lucide-react';
 import { isInGameMod } from '../../bridge/inGameBridge';
 import type { ModProfileId } from '../../types/profile';
 import { useFactoryStore } from '../../store/factoryStore';
@@ -6,7 +6,7 @@ import { AdditionalModsMenu } from './AdditionalModsMenu';
 
 const PROFILE_OPTIONS: Array<{ id: ModProfileId; label: string; dotColor: string }> = [
   { id: 'vanilla', label: 'Vanilla 1.2', dotColor: '#f97316' },
-  { id: 'sf_plus', label: 'SF+', dotColor: '#14b8a6' },
+  { id: 'sf_plus', label: 'Satisfactory Plus', dotColor: '#14b8a6' },
   { id: 'pep', label: 'PEP', dotColor: '#0ea5e9' },
   { id: 'fantisfactory', label: 'FantisFactory', dotColor: '#b45309' },
 ];
@@ -85,59 +85,47 @@ export function ProfileAndViewBar() {
           </button>
         </div>
       ) : (
-        <>
-          {/* Profile Selector: Compact <select> on phones/tablets/laptops (< 2xl), full pills on 2xl+ */}
+        /* Unified Overhaul Mod Profile Dropdown (all screen sizes) */
+        <div
+          className="relative inline-flex items-center rounded-lg border shrink-0"
+          style={{
+            backgroundColor: 'var(--theme-bg)',
+            borderColor: 'var(--theme-border)',
+            color: 'var(--theme-text)',
+          }}
+          title="Overhaul Mod Profile: switch base game or overhaul mod"
+        >
+          <span
+            className="pointer-events-none absolute left-2.5 w-2 h-2 rounded-full shrink-0"
+            style={{
+              backgroundColor:
+                PROFILE_OPTIONS.find((opt) => opt.id === profileId)?.dotColor ??
+                'var(--theme-primary)',
+            }}
+          />
           <select
             aria-label="Mod Profile"
             disabled={profileLoading}
             value={profileId}
             onChange={(e) => loadProfile(e.target.value as ModProfileId, true)}
-            className="2xl:hidden rounded-lg border px-2 py-1.5 text-xs font-semibold outline-none max-w-[116px] sm:max-w-[132px] shrink-0 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--theme-bg)',
-              borderColor: 'var(--theme-border)',
-              color: 'var(--theme-text)',
-            }}
+            className="appearance-none bg-transparent pl-6 pr-6 py-1.5 text-xs font-semibold outline-none max-w-[140px] sm:max-w-[164px] cursor-pointer disabled:opacity-50"
+            style={{ color: 'var(--theme-text)' }}
           >
             {PROFILE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
+              <option
+                key={opt.id}
+                value={opt.id}
+                style={{
+                  backgroundColor: 'var(--theme-surface)',
+                  color: 'var(--theme-text)',
+                }}
+              >
                 {opt.label}
               </option>
             ))}
           </select>
-
-          <div
-            className="hidden 2xl:flex items-center rounded-lg p-0.5 border shrink-0"
-            style={{
-              backgroundColor: 'var(--theme-bg)',
-              borderColor: 'var(--theme-border)',
-            }}
-          >
-            {PROFILE_OPTIONS.map((opt) => {
-              const active = profileId === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={profileLoading}
-                  onClick={() => loadProfile(opt.id, true)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer ${
-                    active
-                      ? 'text-white shadow-sm'
-                      : 'text-[var(--theme-text-muted)] hover:opacity-80'
-                  }`}
-                  style={active ? { backgroundColor: 'var(--theme-primary)' } : undefined}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: active ? '#ffffff' : opt.dotColor }}
-                  />
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
+          <ChevronDown className="pointer-events-none absolute right-2 w-3.5 h-3.5 text-[var(--theme-text-muted)]" />
+        </div>
       )}
 
       {/* Toggleable Additional Mod layers (Farming, Power, ...) for the active base profile */}

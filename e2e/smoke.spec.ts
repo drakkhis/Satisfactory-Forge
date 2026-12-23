@@ -291,4 +291,46 @@ test.describe('Satisfactory Forge UI Smoke Suite (D12)', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('8. Auto Complete builds missing upstream chain from a partial factory started on canvas', async ({
+    page,
+  }) => {
+    const errors = trackPageErrors(page);
+    await waitForAppReady(page);
+
+    // Clear canvas and drop a single unfed Assembler (Reinforced Iron Plate) from the catalog
+    await page.getByTitle('Clear Canvas').click();
+    await expect
+      .poll(() => page.locator('.react-flow__node').count(), { timeout: 10_000 })
+      .toBe(0);
+
+    const autoCompleteBtn = page.getByRole('button', { name: /^Auto Complete$/i });
+    await expect(autoCompleteBtn).toBeDisabled();
+
+    const searchInput = page.getByPlaceholder(/Search recipes, items/i);
+    await searchInput.fill('Reinforced Iron Plate');
+    await page.getByRole('button', { name: /Reinforced Iron Plate/i }).first().click();
+
+    await expect
+      .poll(() => page.locator('.react-flow__node').count(), { timeout: 10_000 })
+      .toBe(1);
+    await expect(autoCompleteBtn).toBeEnabled();
+
+    // Click Auto Complete and verify missing upstream nodes are generated & toast appears
+    await autoCompleteBtn.click();
+    const toast = page.getByTestId('autocomplete-toast');
+    await expect(toast).toBeVisible({ timeout: 20_000 });
+    await expect(toast).toContainText(/Auto Complete finished/i);
+
+    await page.getByRole('button', { name: 'Fit View' }).click();
+    await expect
+      .poll(() => page.locator('.react-flow__node').count(), { timeout: 10_000 })
+      .toBeGreaterThanOrEqual(5);
+
+    // Clicking Auto Complete again reports factory is already supplied
+    await autoCompleteBtn.click();
+    await expect(toast).toContainText(/already fully supplied/i, { timeout: 10_000 });
+
+    expect(errors).toEqual([]);
+  });
 });

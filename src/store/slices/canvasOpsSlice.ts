@@ -1,6 +1,7 @@
 import type { FactoryGraph } from '../../types/graph';
 import { alignNodesInScope } from '../../utils/alignment';
 import { autoLayoutGraph, tidyLayoutGraph } from '../../utils/layout';
+import { autoCompleteFactoryScope } from '../../wizard/autoComplete';
 import {
   cloneFragmentWithFreshIds,
   collectDownstreamNodeIds,
@@ -328,6 +329,39 @@ export function createCanvasOpsSlice(set: StoreSet, get: StoreGet): CanvasOpsSli
     autoLayoutActiveScope: () => {
       const gridSize = get().canvasSettings.gridSize;
       get().updateActiveScope((scope) => autoLayoutGraph(scope, gridSize), true);
+    },
+
+    autoCompleteActiveScope: async () => {
+      const s = get();
+      const scope = getScopeAtPath(s.graph, s.activeSubGraphPath);
+      if (!s.profile) {
+        return {
+          graph: scope,
+          changed: false,
+          addedNodesCount: 0,
+          addedEdgesCount: 0,
+          wiredExistingCount: 0,
+          addedOverflowSinksCount: 0,
+          completedItems: [],
+          message: 'Profile is still loading.',
+        };
+      }
+
+      const result = await autoCompleteFactoryScope(s.profile, scope, {
+        maxTier: s.maxUnlockedTier,
+        allowAlternates: s.allowAlternates,
+        constraints: s.plannerConstraints,
+        solverResult: s.solverResult,
+      });
+
+      if (result.changed) {
+        // Re-read current state in case anything shifted during async HiGHS planning
+        const latest = get();
+        const nextGraph = updateScopeAtPath(latest.graph, latest.activeSubGraphPath, () => result.graph);
+        latest.commitGraph(nextGraph);
+      }
+
+      return result;
     },
 
     copySelection: () => {

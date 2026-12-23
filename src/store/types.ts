@@ -13,6 +13,7 @@ import type { SfmdDocument, SfmdImportResult } from '../utils/sfmdImporter';
 import type { LayoutOptions } from '../layout/types';
 import type { GameRulesSettings } from '../types/gameRules';
 import type { PlannerConstraints } from '../types/plannerConstraints';
+import type { AutoCompleteResult } from '../wizard/autoComplete';
 
 export type ColorMode = 'dark' | 'light';
 export type ConnectionStyle = 'curved' | 'angled' | 'avoidance';
@@ -158,6 +159,7 @@ export interface CanvasOpsSlice {
     measuredDims?: Record<string, { width: number; height: number }>
   ) => void;
   autoLayoutActiveScope: () => void;
+  autoCompleteActiveScope: () => Promise<AutoCompleteResult>;
   copySelection: () => void;
   pasteClipboard: () => void;
   duplicateSelection: () => void;
